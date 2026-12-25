@@ -28,7 +28,7 @@ class ControllaContesto(Tool):
                     f = ex.submit(servizio.controlla, eos, q, docs, base.testo(p, "istruzioni"), base.testo(p, "alla_data")); (val, av), prima = servizio.valuta(eos, corpo), f.result(); av = av + reg
         except (DocumentiNonValidi, ErroreIndirizzo) as e: val, av = Esito(False, codice="invalid_input", messaggio=str(e)), []
         r, L, G = servizio.esito_contesto(val, av, prima), vista.T.get(lingua, vista.T["en"]), []
-        if val.ok and docs and not r["basta"]: G = servizio.dal_grafo(eos, base.app(c), r["mancanti"][:6] + r["ricerche"][:4] + [q], q, docs, base.testo(p, "alla_data"), 6)
+        if val.ok and docs and not r["basta"]: G = servizio.dal_grafo(eos, base.app(c), r["mancanti"][:6] + r["ricerche"][:4] + [q], q, docs, base.testo(p, "alla_data"), 10)
         t = [L["ctx_ACCEPT"] if r["basta"] else L[r["azione"]] if r["azione"] != "ACCEPT" else L["REVIEW"]]
         if val.messaggio: t.append(val.messaggio)
         if r["mancanti"]: t.append(L["manca"] + ":\n" + "\n".join("- " + x for x in r["mancanti"]))
