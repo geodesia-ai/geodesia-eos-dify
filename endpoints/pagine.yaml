@@ -1,0 +1,5 @@
+path: /ui/<nome>
+method: GET
+extra:
+  python:
+    source: endpoints/pagine.py

@@ -1,0 +1,84 @@
+identity:
+  name: memoria_e_ricevute
+  author: geodesia
+  label:
+    en_US: Memory and receipts
+    it_IT: Memoria e ricevute
+description:
+  human:
+    en_US: Conflicts between sources, proposals, history, signed receipts.
+    it_IT: Conflitti tra fonti, proposte, storia, ricevute firmate.
+  llm: Reads the EOS memory of the application (conflicts between sources, proposals, history) or the signed receipt of an evaluation.
+parameters:
+- name: cosa
+  type: select
+  required: true
+  form: form
+  label:
+    en_US: What to read
+    it_IT: Che cosa leggere
+  human_description:
+    en_US: What to read
+    it_IT: Che cosa leggere
+  default: conflitti
+  options:
+  - value: conflitti
+    label:
+      en_US: Conflicts
+      it_IT: Conflitti
+  - value: proposte
+    label:
+      en_US: Proposals
+      it_IT: Proposte
+  - value: storia
+    label:
+      en_US: History
+      it_IT: Storia
+  - value: debito
+    label:
+      en_US: Reviews to do
+      it_IT: Revisioni da fare
+  - value: ricevuta
+    label:
+      en_US: Signed receipt
+      it_IT: Ricevuta firmata
+- name: valutazione
+  type: string
+  required: false
+  form: llm
+  label:
+    en_US: Evaluation identifier (for the receipt)
+    it_IT: Identificativo della valutazione (per la ricevuta)
+  human_description:
+    en_US: Evaluation identifier (for the receipt)
+    it_IT: Identificativo della valutazione (per la ricevuta)
+  llm_description: Evaluation identifier (for the receipt)
+- name: applicazione
+  type: string
+  required: false
+  form: form
+  label:
+    en_US: Application (empty = the one in the credentials)
+    it_IT: Applicazione (vuoto = quella delle credenziali)
+  human_description:
+    en_US: Application (empty = the one in the credentials)
+    it_IT: Applicazione (vuoto = quella delle credenziali)
+output_schema:
+  type: object
+  properties:
+    numero:
+      type: number
+    elementi:
+      type: array
+      items:
+        type: object
+    ricevuta: &id002
+      type: string
+    integra: &id001
+      type: boolean
+    firma_valida: *id001
+    verificato: *id001
+    errore: *id002
+extra:
+  python:
+    source: tools/memoria_e_ricevute.py

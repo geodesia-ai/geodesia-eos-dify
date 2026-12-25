@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+prove/
+.env
+*.pem
+*.difypkg

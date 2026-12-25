@@ -1,0 +1,182 @@
+# Geodesia EOS for Dify
+
+This plugin checks AI answers against your documents, sentence by sentence.
+
+In a Dify chatflow that answers from a knowledge base, it does two things:
+
+- **before the answer**, it says whether the passages found are enough, what is missing, and whether a document contains hidden instructions;
+- **after the answer**, it says which sentences your documents support, which they contradict and which could not be confirmed, and quotes the source.
+
+The judgement is made by EOS (Epistemic Operating System), a separate service. This plugin connects Dify to it; it does not contain EOS or any model. EOS does not write the answers: your own model does.
+
+## Requirements
+
+- **A running EOS service** that Dify can reach over HTTP or HTTPS, and its key. EOS must have its memory switched on: the plugin needs the graph, available from EOS 1.5. "Think deeper" needs EOS 1.9.
+- **Dify** with plugin support. The manifest does not set a minimum version; the plugin has been used on Dify 1.21.0, self-hosted. It runs on Python 3.12, amd64 or arm64.
+- **A Dify Knowledge API key** (`dataset-…`), so that the graph can be built from your documents.
+
+## Install
+
+1. Package this folder with the Dify plugin command line tool:
+
+   ```
+   dify plugin package ./geodesia-eos-dify -o geodesia_eos.difypkg
+   ```
+
+2. In Dify open **Plugins → Install plugin → Local package file** and choose the file.
+
+The package made this way is not signed. If your Dify only accepts signed plugins, your administrator has to sign it with a key your Dify trusts, or change that setting.
+
+## Configure
+
+Open the plugin in Dify and fill in its credentials. Dify tests the EOS address, both keys and the graph when you save.
+
+| Field | Required | What to enter |
+|---|---|---|
+| EOS address | yes | IP or name with the port, for example `192.168.1.20:8791`. Without `http://` or `https://`, `http://` is used. |
+| EOS key | yes | The key of your EOS service. |
+| Dify Knowledge API key | yes | Used to read your documents and build the graph. It covers every knowledge base the key can open. |
+| Dify API address | no | Default `http://nginx/v1`, which works inside the standard Docker installation of Dify. |
+| EOS application name | no | Default `dify`. Keeps the memory of different applications apart. Lowercase letters, digits, `.`, `_` and `-`, up to 64 characters; any other name is replaced by `dify`. |
+| Address of the graph pages | no | The URL of the plugin endpoint, see [Pages](#pages). Without it, answers have no link to a panel. |
+| Days to keep panels | no | Default 30, from 1 to 365. |
+
+The graph is built in the background, starting from the first question or the first visit to the Knowledge page. It then looks for new, changed and removed documents about every minute.
+
+## Example flow
+
+```
+Start → Knowledge Retrieval → Check the context → LLM → Verify the answer → Answer
+```
+
+1. **Knowledge Retrieval** searches your documents as usual.
+2. **Check the context**: set `domanda` to the user's question and `documenti` to the result of Knowledge Retrieval.
+3. **LLM**: give it the retrieved passages and also `documenti_dal_grafo`, the extra passages EOS found in the whole documents.
+4. **Verify the answer**: set `domanda` and `documenti` as in step 2, `documenti_2` to `documenti_dal_grafo` from step 2, and `risposta` to the text of the LLM node.
+5. **Answer**: show `stato`, `risposta_consegna` and `riepilogo`.
+
+You can add branches: search again with `nuova_ricerca` when `basta` is false, or ask the model to rewrite when `da_riscrivere` is true, passing it `correzioni`. For a second round, set `giro` to 1 in the second Verify node.
+
+**Treat an answer as verified only when `consegnabile` is true.**
+
+## Tools
+
+Parameter and output names are in Italian, as they appear in Dify. In both main tools the language of the messages (`lingua`) is Italian by default; choose English in the node settings.
+
+### Check the context (`controlla_contesto`)
+
+| Input | Required | Meaning |
+|---|---|---|
+| `domanda` | yes | The question. |
+| `documenti`, `documenti_2` | no | Passages from one or two searches; they are joined and exact duplicates are dropped. |
+| `istruzioni` | no | System prompt of your model, if you want it considered. |
+| `alla_data` | no | Judge as of this date, `YYYY-MM-DD`. Default: today. |
+| `eos_attivo`, `scelta_in_chat`, `lingua` | no | EOS switch, button in the chat, language. |
+
+| Output | Meaning |
+|---|---|
+| `basta` | True only if EOS says the passages are enough. |
+| `azione` | Recommended action, see [Outcomes](#outcomes). |
+| `mancanti`, `ricerche` | Missing facts and suggested searches. |
+| `nuova_ricerca` | Text ready for a second search. |
+| `documenti_dal_grafo` | Extra passages from the whole documents, when the first ones are not enough. |
+| `istruzioni_nascoste`, `documenti_sospetti` | Whether hidden instructions were found, and in which passages (counted from 0). |
+| `riepilogo` | Summary to show in the chat. |
+| `verificato`, `errore` | Whether EOS gave a judgement, and the error code if not. |
+
+### Verify the answer (`verifica_risposta`)
+
+| Input | Required | Meaning |
+|---|---|---|
+| `domanda`, `risposta` | yes | The question and the answer to check. |
+| `documenti`, `documenti_2` | no | The same passages the model was given. Without any, the outcome is `NOT_VERIFIED`. |
+| `think_deeper` | no | Stricter reading, see [below](#the-eos-button-and-think-deeper). |
+| `alla_data` | no | Judge as of this date, `YYYY-MM-DD`. Default: today. |
+| `caso`, `giro` | no | Case identifier, the same for all rounds, and round number (0 = first). |
+| `eos_attivo`, `scelta_in_chat`, `lingua` | no | EOS switch, button in the chat, language. |
+
+| Output | Meaning |
+|---|---|
+| `consegnabile` | True only if EOS accepts the whole answer without reservations. |
+| `azione` | Recommended action, see [Outcomes](#outcomes). |
+| `sostenute`, `smentite`, `non_verificate` | Number of sentences supported, contradicted or stopped, and not verified. |
+| `risposta_consegna` | Text to show: the whole answer if accepted; otherwise only the supported part, or a statement that no verified answer can be given. If EOS gave no judgement, the original answer with a warning. If EOS is off, the original answer; `stato` says it was not checked. |
+| `risposta_sicura` | The safe answer proposed by EOS. |
+| `stato`, `riepilogo`, `evidenziata`, `sufficienza` | Texts for the chat: status line, sentence-by-sentence result, highlighted answer, whether the sources were enough. |
+| `da_riscrivere`, `correzioni`, `prompt_corretto`, `prompt_inviato` | Whether to rewrite, and what to tell the model. |
+| `documenti_dal_grafo` | Extra passages for the rewrite, in the first round only. |
+| `pannello`, `pannello_id` | Link to the answer panel and its identifier. |
+| `valutazione`, `ricevuta` | Identifiers of the evaluation and of its signed receipt in EOS. |
+| `verificato`, `errore` | `verificato` means that EOS gave a judgement, **not** that the answer is right. |
+
+### Optional tools
+
+- **Correct the prompt** (`correggi_prompt`): from a prompt containing `{{CONTEXT}}` exactly once (`modello_prompt`), the documents and the answer (`risposta`), returns `prompt_corretto` and `modificato`. If EOS cannot help, the original prompt comes back.
+- **Memory and receipts** (`memoria_e_ricevute`): `cosa` chooses what to read: conflicts between sources, proposals, history, reviews to do, or a signed receipt (which needs `valutazione`). Returns `numero` and `elementi`, or `ricevuta`, `integra` and `firma_valida`. A valid receipt proves that the record has not changed, not that it is true.
+- **EOS status** (`stato_eos`): no inputs. Returns `pronto`, `memoria`, `archivio` and `moduli`.
+
+## Outcomes
+
+| `azione` | Meaning |
+|---|---|
+| `ACCEPT` | Supported by the sources. If `consegnabile` is false, EOS accepted it with a flag: use it with caution. |
+| `RETRIEVE` | Information is missing: search again. |
+| `REGENERATE` | Part of the answer does not hold: rewrite it. |
+| `VERIFY` | Verify it before using it. |
+| `REVIEW` | A person needs to check it. |
+| `ABSTAIN` | With these sources it is better not to answer. |
+| `NOT_VERIFIED` | EOS gave no judgement, for example because it did not reply. |
+| `OFF` | EOS was switched off: nobody checked the answer. |
+
+In the chat each sentence is marked 🟢 confirmed, 🔴 wrong, not in the documents found or stopped, or 🟠 not confirmed.
+
+## The EOS button and "Think deeper"
+
+Both main tools have a switch, **EOS – Epistemic Operating System** (`eos_attivo`). When it is off, EOS is not called.
+
+To let people choose in the chat, turn on **Button in the chat to switch EOS on and off** (`scelta_in_chat`) in both nodes, with `stato` shown in the Answer node. A button above each answer asks the same question again the other way, and the choice holds for that conversation. Leave it off if nobody may switch the checks off. To offer the choice before the first question, add a checkbox variable to the Start node and bind the switch of both nodes to it.
+
+**Think deeper** makes the same model read every accepted sentence again in different ways. It is slower and stricter: it can also stop true sentences. Turn it on in the Verify node (`think_deeper`) or, when the button is enabled, let people tick it next to the button. If your EOS does not support it, the normal check is made and a warning is recorded in the JSON output.
+
+## Pages
+
+The pages are optional. Create an endpoint in the plugin settings, then copy its URL into the credential "Address of the graph pages".
+
+| Page | Path | Content |
+|---|---|---|
+| Answer panel | `/ui/pannello` | One checked answer with its sources; opened from the button under the answer. |
+| Knowledge | `/ui/grafo` | The graph built from your documents, and how far the building has got. |
+| Chat | `/ui/chat` | A chat with your Dify app, with EOS, without it, or side by side. |
+| Lab | `/ui/laboratorio` | Try a question, documents and an answer by hand. |
+| Memory | `/ui/memoria` | Conflicts, version history, and proposals to approve or reject. |
+| Dashboard | `/ui/cruscotto` | Counts and times of the checks. The checks of your flows are counted only if the address of the pages is set. |
+
+Endpoint settings: the Dify app for the Chat page, suggested questions separated by `|`, and an EOS address, key and application name. These last three are used only until a tool has run: after that, the plugin credentials take their place. The Chat page sends the choice "with or without EOS" to the app as an input named `eos`: add a checkbox variable with that name to the Start node and bind the switch of both nodes to it.
+
+**The pages have no password.** Anyone who can reach the endpoint address can read the graph and the dashboard, open the checks listed there, use the chat and the lab, and approve or reject proposals. Keep the address inside your network.
+
+## Data sent, and where
+
+The plugin contacts only the EOS address and the Dify address you set.
+
+- **To EOS, for each check:** the question, the passages with their titles, dates and source identifiers, the answer and, if given, the system prompt. EOS is asked to update its memory and to store a receipt.
+- **To EOS, for the graph:** the full text of the documents in every knowledge base the Knowledge API key can open. EOS stores it. A document removed from Dify is marked as no longer in use; its text is not erased automatically.
+- **In the plugin storage in Dify:** the credentials needed by the pages, the choice made with the button and, if the pages are set up, the checked answers with their passages. These expire after the days you set, 7 days for the Lab, and are erased when a later check is saved.
+- **When EOS is off** in a node, that node sends nothing to EOS. Graph building already started by an earlier question or by the pages goes on.
+
+The keys are never sent to the browser. See also [PRIVACY.md](PRIVACY.md).
+
+## Limits
+
+- **EOS can be wrong.** When a single detail of the answer is changed, it recognises the error in 82.8% of cases, and in 34.7% of the hard ones. Keep a person in charge of decisions that matter.
+- **Think deeper is stricter, not infallible.** It can stop true sentences, and wrong ones can still pass.
+- **If EOS does not reply, the outcome is "not verified"**, never "verified".
+- EOS compares the answer with your documents. If a document is wrong, an answer that repeats it can be confirmed.
+- Between two versions of a document without dates, the order is a guess. Add dates to the document metadata (`valid_from`, `valid_to`).
+- Until the graph is complete, a sentence can stay "not confirmed" because its document is not in it yet.
+- Scanned PDFs without text have not been tested.
+- One check accepts up to 64 passages, 200,000 characters each and 1,500,000 in total.
+
+## Licences
+
+The fonts in `web/` are under the SIL Open Font License 1.1, see [web/FONTS-LICENSE.txt](web/FONTS-LICENSE.txt).

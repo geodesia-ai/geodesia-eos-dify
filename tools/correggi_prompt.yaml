@@ -1,0 +1,68 @@
+identity:
+  name: correggi_prompt
+  author: geodesia
+  label:
+    en_US: Correct the prompt
+    it_IT: Correggi il prompt
+description:
+  human:
+    en_US: Turns the sentences that do not hold into a corrected prompt for your model.
+    it_IT: Trasforma le frasi che non reggono in un prompt corretto per il tuo modello.
+  llm: Given the prompt template with {{CONTEXT}}, the documents and the wrong answer, returns a corrected prompt to generate again.
+parameters:
+- name: modello_prompt
+  type: string
+  required: true
+  form: llm
+  label:
+    en_US: Prompt with {{CONTEXT}} once
+    it_IT: Prompt con {{CONTEXT}} una volta
+  human_description:
+    en_US: Prompt with {{CONTEXT}} once
+    it_IT: Prompt con {{CONTEXT}} una volta
+  llm_description: Prompt with {{CONTEXT}} once
+- name: documenti
+  type: array
+  required: false
+  form: llm
+  label:
+    en_US: Documents (output of Knowledge Retrieval)
+    it_IT: Documenti (uscita di Knowledge Retrieval)
+  human_description:
+    en_US: Documents (output of Knowledge Retrieval)
+    it_IT: Documenti (uscita di Knowledge Retrieval)
+  llm_description: List of retrieved chunks, each with text, title, source, version and dates.
+- name: documenti_2
+  type: array
+  required: false
+  form: llm
+  label:
+    en_US: More documents (second search)
+    it_IT: Altri documenti (seconda ricerca)
+  human_description:
+    en_US: More documents (second search)
+    it_IT: Altri documenti (seconda ricerca)
+  llm_description: Chunks of a second search, joined to the first.
+- name: risposta
+  type: string
+  required: true
+  form: llm
+  label:
+    en_US: Answer already written
+    it_IT: Risposta già scritta
+  human_description:
+    en_US: Answer already written
+    it_IT: Risposta già scritta
+  llm_description: Answer already written
+output_schema:
+  type: object
+  properties:
+    prompt_corretto: &id002
+      type: string
+    modificato: &id001
+      type: boolean
+    verificato: *id001
+    errore: *id002
+extra:
+  python:
+    source: tools/correggi_prompt.py
