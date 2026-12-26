@@ -130,7 +130,7 @@ def _attr(s: str, n: int = 300) -> str:
 def stato(vista: dict, lingua: str = "en", pulsante: bool = False) -> str:
     """La prima riga del messaggio: con o senza EOS e, se permesso, il pulsante che rifà la domanda nell'altro modo."""
     L = T.get(lingua, T["en"]); off = vista["azione"] == SPENTO; r = L["st_off"] if off else L["st_nv"] if vista["azione"] == NON_VERIFICATO else L["st_on"]
-    fondo = bool(vista.get("a_fondo")); r += " " + L["a_fondo"] if fondo else ""
+    fondo = bool(vista.get("a_fondo")); r += ". " + L["a_fondo"] if fondo else ""
     rete = bool(vista.get("in_rete")); b = lambda acceso, segno, nome: f' <button data-message="{_attr(vista["domanda"], 4000)} {segno}" data-variant="{"primary" if acceso else "secondary"}" data-size="small">{"☑" if acceso else "☐"} {nome}</button>'
     tick = b(fondo, SEGNI[not fondo, rete], "Think deeper") + b(rete, SEGNI[fondo, not rete], "Online check") if not off else ""
     return r + (f'\n\n<button data-message="{_attr(vista["domanda"], 4000)} {"●" if off else "○"}" data-variant="{"primary" if off else "secondary"}" data-size="small">{L["p_on"] if off else L["p_off"]}</button>' + tick if pulsante and vista["domanda"].strip() else "")
