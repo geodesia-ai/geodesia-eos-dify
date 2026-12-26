@@ -83,3 +83,7 @@ def test_vera_ma_per_un_altro_caso():
     v = {"object": "eos.evaluation", "recommendation": {"action": "VERIFY", "flagged": True, "status": "OK"}, "sentences": [{"id": 0, "start": 0, "end": 5, "text": "Ab cd", "status": "unverified", "cause": "question_scope_not_confirmed", "question_scope": {"outcome": "not_confirmed", "message": m}}]}
     x = vista.costruisci(Esito(True, 200, v), "q", [{"text": "t"}], "Ab cd"); assert x["frasi"][0]["altra_fonte"] == m and "Knee replacement" in vista.riepilogo(x) and "<mark>❓" in vista.evidenziata(x) and "Knee replacement" in servizio.correzioni(x, "en")
     v["sentences"][0].update(status="verified", cause="", question_scope={"outcome": "confirmed"}); assert vista.costruisci(Esito(True, 200, v), "q", [{"text": "t"}], "Ab cd")["frasi"][0]["altra_fonte"] == ""
+def test_risposta_fermata_intera_e_data_sbagliata():
+    v = {"object": "eos.evaluation", "recommendation": {"action": "REGENERATE", "flagged": True, "status": "OK", "reason": "not_localized"}, "sentences": [{"id": 0, "start": 0, "end": 2, "text": "Ab", "status": "unverified", "cause": "not_localized"}]}
+    assert "does not hold as a whole" in vista.riepilogo(vista.costruisci(Esito(True, 200, v), "q", [{"text": "t"}], "Ab"))
+    assert servizio.corpo_valuta("q", [], "a", as_of="31/02/2026")["as_of"] == "31/02/2026" and servizio.corpo_valuta("q", [], "a", as_of="31/12/2025")["as_of"] == "2025-12-31"      # EOS rifiuta la prima: mai «oggi» in silenzio
