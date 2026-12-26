@@ -44,6 +44,17 @@ parameters:
     en_US: The same model reads every accepted sentence again in different ways. Slower and stricter - it can also stop true sentences. With the button in the chat, each person can choose it.
     it_IT: Lo stesso modello rilegge ogni frase accettata in modi diversi. Più lento e più severo - può fermare anche frasi vere. Con il pulsante in chat ognuno può sceglierlo.
   default: false
+- name: online_check
+  type: boolean
+  required: false
+  form: form
+  label:
+    en_US: Online check
+    it_IT: Controllo online
+  human_description:
+    en_US: A second look on the web, after the check on your documents. It looks up the references in public archives and the sentences on web pages, read by the same model. The sentences and references are sent online; your documents are not. With the button in the chat, each person can choose it.
+    it_IT: Un secondo sguardo sul web, dopo il controllo sui tuoi documenti. Cerca le citazioni negli archivi pubblici e le frasi nelle pagine web, lette dallo stesso modello. Le frasi e le citazioni escono online; i tuoi documenti no. Con il pulsante in chat ognuno può sceglierlo.
+  default: false
 - name: domanda
   type: string
   required: true
@@ -170,6 +181,7 @@ output_schema:
     evidenziata: *id003
     prompt_corretto: *id003
     sufficienza: *id003
+    in_rete: *id003
     valutazione: *id003
     ricevuta: *id003
     verificato: *id002

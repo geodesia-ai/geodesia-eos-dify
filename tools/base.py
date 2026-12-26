@@ -46,7 +46,8 @@ def spento(p: dict) -> bool:
 
 
 COMANDO = re.compile(r"\s*(with|without|con|senza) eos\s*:\s*(\S.*)", re.I | re.S)                     # si può scrivere a mano
-SEGNO = re.compile(r"(.*\S)\s*([●○◉])\s*", re.S)                                                         # lo mette il pulsante: in coda e senza parole, così la ricerca di Dify trova gli stessi brani
+SEGNI = "●○◉◍◈"                                                                                     # EOS acceso, spento, + think deeper, + online check, + tutti e due
+SEGNO = re.compile(r"(.*\S)\s*([●○◉◍◈])\s*", re.S)                                                         # lo mette il pulsante: in coda e senza parole, così la ricerca di Dify trova gli stessi brani
 
 
 def scelta(tool: Any, p: dict) -> tuple[bool, str]:
@@ -54,7 +55,7 @@ def scelta(tool: Any, p: dict) -> tuple[bool, str]:
     q, off = testo(p, "domanda").strip(), spento(p)
     if str(p.get("scelta_in_chat")).lower() != "true": return off, q
     conv = getattr(tool.session, "conversation_id", None); k, vuole = f"scelta/{conv}", None
-    if m := SEGNO.fullmatch(q): vuole, q = "●○◉".index(m[2]), m[1]                                       # 0 = EOS acceso, 1 = spento, 2 = acceso e «think deeper»
+    if m := SEGNO.fullmatch(q): vuole, q = SEGNI.index(m[2]), m[1]
     elif m := COMANDO.fullmatch(q): vuole, q = m[1].lower() in ("without", "senza"), m[2].strip()
     try:
         s = tool.session.storage
@@ -67,16 +68,22 @@ def scelta(tool: Any, p: dict) -> tuple[bool, str]:
     return (off if vuole is None else vuole == 1), q
 
 
-def a_fondo(tool: Any, p: dict) -> bool:
-    """«Think deeper»: dal nodo, o dal pulsante in chat (vale per la conversazione). Si chiama dopo `scelta`, che lo ricorda."""
-    nodo = str(p.get("think_deeper")).strip().lower() in ("true", "1", "on", "yes")
+def opzioni(tool: Any, p: dict, c: dict) -> tuple[bool, bool]:
+    """(think deeper, online check). «Online» segue anche l'impostazione del plugin: `never` vince su tutto, `always` lo accende sempre."""
+    r = c.get("online") or "choose"
+    return _opzione(tool, p, "think_deeper", "◉◈"), r == "always" or r != "never" and _opzione(tool, p, "online_check", "◍◈")
+
+
+def _opzione(tool: Any, p: dict, campo: str, segni: str) -> bool:
+    """Dal nodo, o dal pulsante in chat (vale per la conversazione). Si chiama dopo `scelta`, che lo ricorda."""
+    nodo = str(p.get(campo)).strip().lower() in ("true", "1", "on", "yes")
     if str(p.get("scelta_in_chat")).lower() != "true": return nodo
-    if m := SEGNO.fullmatch(testo(p, "domanda").strip()): return m[2] == "◉"
+    if m := SEGNO.fullmatch(testo(p, "domanda").strip()): return m[2] in segni
     if COMANDO.fullmatch(testo(p, "domanda").strip()): return nodo
     conv = getattr(tool.session, "conversation_id", None); k = f"scelta/{conv}"
     try: x = tool.session.storage.get(k) if conv and tool.session.storage.exist(k) else b""
     except Exception: x = b""
-    return x[1:] == b"2" if x[:1] == b"%d" % spento(p) else nodo
+    return x[1:] in [b"%d" % SEGNI.index(k) for k in segni] if x[:1] == b"%d" % spento(p) else nodo
 
 
 def variabili(tool: Any, d: dict):

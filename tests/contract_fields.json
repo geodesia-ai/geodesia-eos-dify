@@ -1,0 +1,61 @@
+{
+ "EvaluateRequestFields": [
+  "action",
+  "answer",
+  "as_of",
+  "budget",
+  "case_id",
+  "context",
+  "documents",
+  "knowledge",
+  "max_rounds",
+  "metadata",
+  "modules",
+  "on_insufficient",
+  "output",
+  "policy",
+  "prompt",
+  "question",
+  "reading",
+  "receipt",
+  "risk",
+  "round",
+  "stream",
+  "stream_events",
+  "strictness"
+ ],
+ "Document": [
+  "label",
+  "source",
+  "text",
+  "title",
+  "valid_from",
+  "valid_to"
+ ],
+ "DocumentSource": [
+  "authority",
+  "derived_from",
+  "id",
+  "published_at",
+  "ref",
+  "scope",
+  "start",
+  "type",
+  "version"
+ ],
+ "BeforeAnswerPassage": [
+  "content",
+  "date",
+  "document_id",
+  "id",
+  "ingested_at",
+  "inserted_at",
+  "label",
+  "source",
+  "text",
+  "title",
+  "valid_from",
+  "valid_to",
+  "version"
+ ]
+}

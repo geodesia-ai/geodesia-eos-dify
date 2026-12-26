@@ -138,6 +138,17 @@ To let people choose in the chat, turn on **Button in the chat to switch EOS on 
 
 **Think deeper** makes the same model read every accepted sentence again in different ways. It is slower and stricter: it can also stop true sentences. Turn it on in the Verify node (`think_deeper`) or, when the button is enabled, let people tick it next to the button. If your EOS does not support it, the normal check is made and a warning is recorded in the JSON output.
 
+## Online check
+
+**Online check** is a second look on the web, after the check on your documents. It needs EOS 1.10 with the online check switched on by its administrator.
+
+- **References:** each entry of a bibliography is looked up in OpenAlex and Crossref. You see whether it exists, whether authors and year match, and whether the article was retracted.
+- **Sentences:** each one is searched on the web, and the same model that reads your documents reads the pages found.
+
+It never changes the check on your documents. "Not found" and "not confirmed" do not mean false.
+
+**What leaves your network:** the references, and search words made from the sentences and the question. Your documents are never sent. Each result lists exactly what was sent. The plugin setting "Online check" can forbid it for everyone, leave the choice to the node (`online_check`) or to the button in the chat, or keep it always on.
+
 ## Pages
 
 The pages are optional. Create an endpoint in the plugin settings, then copy its URL into the credential "Address of the graph pages".
@@ -177,6 +188,12 @@ The keys are never sent to the browser. See also [PRIVACY.md](PRIVACY.md).
 - Scanned PDFs without text have not been tested.
 - One check accepts up to 64 passages, 200,000 characters each and 1,500,000 in total.
 
+## Tests
+
+See [TESTS.md](TESTS.md).
+
 ## Licences
+
+Plugin licence: not yet chosen.
 
 The fonts in `web/` are under the SIL Open Font License 1.1, see [web/FONTS-LICENSE.txt](web/FONTS-LICENSE.txt).

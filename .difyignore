@@ -1,6 +1,11 @@
 __pycache__/
 *.pyc
-prove/
+.pytest_cache/
+tests/
+PARITY.md
+TESTS.md
+.git/
+.gitignore
 .env
 *.pem
 *.difypkg

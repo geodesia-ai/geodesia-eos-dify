@@ -138,3 +138,5 @@ fieldset.foglio{margin:0 0 1rem}.errore{background:var(--no-f);border-color:tran
 
 .costr{margin-bottom:1.4rem}.costr .capo{align-items:center;justify-content:flex-start}
 .corsa{height:12px;border-radius:6px;background:var(--velo);overflow:hidden;margin:.4rem 0 1rem}.corsa i{display:block;height:100%;background:var(--inchiostro);border-radius:6px;transition:width .4s}
+
+.in-rete .voce{border-top:1px solid var(--riga);padding:.8rem 0}.in-rete .voce p{margin:.35rem 0;overflow-wrap:anywhere}

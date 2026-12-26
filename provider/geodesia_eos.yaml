@@ -56,6 +56,26 @@ credentials_for_provider:
     placeholder:
       en_US: dify
       it_IT: dify
+  online:
+    type: select
+    required: false
+    default: choose
+    label:
+      en_US: Online check (sends sentences and references to the web, never your documents)
+      it_IT: Controllo online (invia sul web frasi e citazioni, mai i tuoi documenti)
+    options:
+    - value: choose
+      label:
+        en_US: Let the node or the person choose
+        it_IT: Sceglie il nodo o la persona
+    - value: always
+      label:
+        en_US: Always on
+        it_IT: Sempre acceso
+    - value: never
+      label:
+        en_US: Never
+        it_IT: Mai
   pannello_url:
     type: text-input
     required: false

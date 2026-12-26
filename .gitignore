@@ -1,6 +1,6 @@
 __pycache__/
 *.pyc
-prove/
+.pytest_cache/
 .env
 *.pem
 *.difypkg
