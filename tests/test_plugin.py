@@ -7,6 +7,7 @@ from werkzeug import Request
 from eos_core import archivio, chat, documenti, servizio, sicurezza, vista
 from eos_core.client import EosClient, ErroreIndirizzo, Esito
 from tools.controlla_contesto import ControllaContesto
+from tools.pulisci_contesto import PulisciContesto
 from tools.verifica_risposta import VerificaRisposta
 from tools.correggi_prompt import CorreggiPrompt
 from tools.memoria_e_ricevute import MemoriaERicevute
@@ -260,3 +261,12 @@ def test_sapere(monkeypatch):
     assert ep(API.Api, "sapere", {}, url="http://x:1").get_json() == {"soggetti": []} and v[-1] == ("/sapere", {"application": "prova"})
     assert ep(API.Api, "sapere", {"documento": "a", "argomento": "manca"}, url="http://x:1").status_code == 404 and ep(API.Api, "sapere", {"cerca": 5}, url="http://x:1").status_code == 400 and ep(API.Api, "grafo", {}).status_code == 404
     ep(API.Api, "sapere", {"brano": 7}, url="http://x:1"); assert v[-1][1]["brano"] == 7
+
+
+def test_pulisci_contesto(finto):
+    F = {"content": "FUORITEMA ![image](http://x/y) altro", "title": "B.pdf", "metadata": {"document_id": "b", "score": 0.4}}
+    v, t, *_ = usa(PulisciContesto, {"domanda": "q", "documenti": DOC + [F], "documenti_2": json.dumps([F]), "lingua": "en"}, finto[1])
+    assert v["documenti"] == DOC and v["tolti"] == 2 and v["pulito"] and v["documenti_tolti"][0]["reason"] == "off_topic" and f"EOS took 2 of {len(DOC) + 2} passages out" in t and "http" not in t        # i brani restano identici, con le loro fonti
+    for q, eos, off in (("VECCHIO", finto[1], True), ("ROTTO", finto[1], True), ("CINQUECENTO", finto[1], True), ("q", "http://127.0.0.1:9", True), ("q", finto[1], False)):                      # EOS vecchio, rotto o giu', o spento: non si toglie nulla
+        v, *_ = usa(PulisciContesto, {"domanda": q, "documenti": DOC + [F], "eos_attivo": off}, eos); assert v["documenti"] == DOC + [F] and not v["pulito"] and v["tolti"] == 0 and v["errore"]
+    v, *_ = usa(PulisciContesto, {"domanda": "q"}, finto[1]); assert v["documenti"] == [] and v["tolti"] == 0

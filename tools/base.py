@@ -1,4 +1,5 @@
 """Pezzi comuni agli strumenti (nessuna classe Tool qui: Dify ne vuole una sola per file)."""
+import json
 import re
 from typing import Any
 
@@ -32,6 +33,19 @@ def registra(c: dict, e: EosClient, docs: list[dict]) -> list[str]:
 def documenti(p: dict) -> list[dict]:
     """Le due ricerche unite: ogni ingresso si legge da solo (può essere lista o testo) e i doppioni identici cadono."""
     return leggi_documenti(leggi_documenti(p.get("documenti")) + leggi_documenti(p.get("documenti_2")))
+
+
+def righe(p: dict) -> list:
+    """I brani come li ha dati Dify, uno per uno: al modello devono tornare identici, con le loro fonti."""
+    out = []
+    for k in ("documenti", "documenti_2"):
+        x = p.get(k)
+        if isinstance(x, str):
+            try: x = json.loads(x)
+            except ValueError: x = [x] if x.strip() else []
+        if isinstance(x, dict): x = next((x[n] for n in ("result", "documents", "documenti", "passages", "context") if isinstance(x.get(n), list)), [x])
+        for v in x or []: out.extend(v) if isinstance(v, list) else out.append(v)
+    return [{"content": v} if isinstance(v, str) else v for v in out if v]
 
 
 def testo(p: dict, k: str) -> str:

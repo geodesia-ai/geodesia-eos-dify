@@ -97,6 +97,7 @@ credentials_for_provider:
       it_IT: '30'
 tools:
 - tools/controlla_contesto.yaml
+- tools/pulisci_contesto.yaml
 - tools/verifica_risposta.yaml
 - tools/correggi_prompt.yaml
 - tools/memoria_e_ricevute.yaml

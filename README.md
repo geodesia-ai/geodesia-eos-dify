@@ -46,14 +46,15 @@ The graph is built in the background, starting from the first question or the fi
 ## Example flow
 
 ```
-Start → Knowledge Retrieval → Check the context → LLM → Verify the answer → Answer
+Start → Knowledge Retrieval → Check the context → Clean the context → LLM → Verify the answer → Answer
 ```
 
 1. **Knowledge Retrieval** searches your documents as usual.
 2. **Check the context**: set `domanda` to the user's question and `documenti` to the result of Knowledge Retrieval.
-3. **LLM**: give it the retrieved passages and also `documenti_dal_grafo`, the extra passages EOS found in the whole documents.
-4. **Verify the answer**: set `domanda` and `documenti` as in step 2, `documenti_2` to `documenti_dal_grafo` from step 2, and `risposta` to the text of the LLM node.
-5. **Answer**: show `stato`, `risposta_consegna` and `riepilogo`.
+3. **Clean the context**: set `documenti` to the result of Knowledge Retrieval and `documenti_2` to `documenti_dal_grafo` from step 2, the extra passages EOS found in the whole documents.
+4. **LLM**: give it only `documenti` from step 3.
+5. **Verify the answer**: set `domanda` as in step 2, `documenti` to `documenti` from step 3, and `risposta` to the text of the LLM node.
+6. **Answer**: show `stato`, `risposta_consegna` and `riepilogo`.
 
 You can add branches: search again with `nuova_ricerca` when `basta` is false, or ask the model to rewrite when `da_riscrivere` is true, passing it `correzioni`. For a second round, set `giro` to 1 in the second Verify node.
 
@@ -83,6 +84,27 @@ Parameter and output names are in Italian, as they appear in Dify. In both main 
 | `istruzioni_nascoste`, `documenti_sospetti` | Whether hidden instructions were found, and in which passages (counted from 0). |
 | `riepilogo` | Summary to show in the chat. |
 | `verificato`, `errore` | Whether EOS gave a judgement, and the error code if not. |
+
+### Clean the context (`pulisci_contesto`)
+
+| Input | Required | Meaning |
+|---|---|---|
+| `domanda` | yes | The question. |
+| `documenti`, `documenti_2` | no | Passages from one or two searches, or from the graph. |
+| `alla_data`, `eos_attivo`, `scelta_in_chat`, `lingua` | no | As above. |
+
+| Output | Meaning |
+|---|---|
+| `documenti` | The passages to give to the model and to *Verify the answer*. |
+| `documenti_tolti`, `tolti` | The passages taken out, each with its reason, and how many they are. |
+| `pulito` | False if EOS did not check which passages are off topic: then none was taken out for that. |
+| `riepilogo`, `errore` | Text for the chat, and the error code if any. |
+
+With this tool, EOS takes out of the passages found those that are **off topic** for the question, **repeated**, or with **hidden instructions**, and says which and why.
+
+- EOS decides, not the plugin. It needs EOS 1.12 or later: with an earlier one, or if EOS does not reply, nothing is taken out and `pulito` is false.
+- When in doubt a passage stays. If the passages were enough to answer and without the off topic ones they are not, some of these come back, the nearest to the subject first, until they are enough again. If all are off topic, the nearest one stays.
+- A passage on the same subject but about another case (for example the dose for children when the question is about adults) counts as on topic. The check of the answer looks at that.
 
 ### Verify the answer (`verifica_risposta`)
 
