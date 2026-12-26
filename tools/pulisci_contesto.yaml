@@ -6,8 +6,8 @@ identity:
     it_IT: Pulisci il contesto
 description:
   human:
-    en_US: 'Put it right before the LLM: only the passages that speak of the question go on. Off topic, repeated and booby-trapped ones stay out.'
-    it_IT: 'Subito prima del modello: passano solo i brani che parlano della domanda. Restano fuori quelli fuori tema, ripetuti o con istruzioni nascoste.'
+    en_US: 'Put it right before the LLM: repeated passages and passages with hidden instructions stay out.'
+    it_IT: 'Subito prima del modello: restano fuori i brani ripetuti o con istruzioni nascoste.'
   llm: Call after the search and before writing an answer, with the question and all the retrieved documents. Returns only the documents that speak of the question, unchanged, and the list of the ones taken out.
 parameters:
 - name: eos_attivo
