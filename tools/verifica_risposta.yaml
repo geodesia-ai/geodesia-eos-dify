@@ -41,7 +41,7 @@ parameters:
     en_US: Think deeper
     it_IT: Think deeper
   human_description:
-    en_US: The same model reads every accepted sentence again in different ways. Slower and stricter - it can also stop true sentences. With the button in the chat, each person can choose it.
+    en_US: The same model also reads again the article or section that a sentence names. Slower and stricter - it can also stop true sentences. With the button in the chat, each person can choose it.
     it_IT: Lo stesso modello rilegge ogni frase accettata in modi diversi. Più lento e più severo - può fermare anche frasi vere. Con il pulsante in chat ognuno può sceglierlo.
   default: false
 - name: online_check

@@ -152,13 +152,17 @@ With this tool, EOS takes out of the passages found those that are **off topic**
 
 In the chat each sentence is marked 🟢 confirmed, 🔴 wrong, not in the documents found or stopped, or 🟠 not confirmed.
 
+## True, but for another case
+
+With EOS on, every accepted sentence is read once more together with the question. A sentence that the document does say, but about another product, patient, rule or condition, is shown as not verified, and the report says what it holds for when EOS can tell. This reading needs EOS 1.8 or newer. It can also stop a few true sentences: in our own small test, labelled by an AI, EOS accepted 83 true sentences out of 89 without it and 78 with it, while the sentences about another case that got through went from 15 to 5 out of 34.
+
 ## The EOS button and "Think deeper"
 
 Both main tools have a switch, **EOS – Epistemic Operating System** (`eos_attivo`). When it is off, EOS is not called.
 
 To let people choose in the chat, turn on **Button in the chat to switch EOS on and off** (`scelta_in_chat`) in both nodes, with `stato` shown in the Answer node. A button above each answer asks the same question again the other way, and the choice holds for that conversation. Leave it off if nobody may switch the checks off. To offer the choice before the first question, add a checkbox variable to the Start node and bind the switch of both nodes to it.
 
-**Think deeper** makes the same model read every accepted sentence again in different ways. It is slower and stricter: it can also stop true sentences. Turn it on in the Verify node (`think_deeper`) or, when the button is enabled, let people tick it next to the button. If your EOS does not support it, the normal check is made and a warning is recorded in the JSON output.
+**Think deeper** makes the same model also read again the article or section that a sentence names. It is slower and stricter: it can also stop true sentences. Turn it on in the Verify node (`think_deeper`) or, when the button is enabled, let people tick it next to the button. If your EOS does not support it, the normal check is made and a warning is recorded in the JSON output.
 
 ## Online check
 

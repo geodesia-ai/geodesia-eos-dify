@@ -228,10 +228,10 @@ def test_controllo_online(finto):
     assert chiedi("x?", conv="o2", online_check=True)[1] and chiedi("x?", conv="o3", online="always")[1] and not chiedi("x? ◈", conv="o4", online="never", online_check=True)[1]
     for q, parola in (("SPENTO", "administrator"), ("ROTTO", "did not finish")): r, *_ = chiedi(q, conv="o5" + q, online_check=True); assert r["verificato"] and parola in r["in_rete"]         # se manca il web, il giudizio sui documenti resta
 def test_think_deeper_con_eos_vecchio():
-    c = servizio.corpo_valuta("q", [{"text": "t"}], "a", a_fondo=True); assert c["reading"] == {"named_source": "graph", "depth": "deep"} and servizio.corpo_valuta("q", [{"text": "t"}], "a", memoria=False, a_fondo=True)["reading"] == {"depth": "deep"} and "reading" not in servizio.corpo_valuta("q", [{"text": "t"}], a_fondo=True, memoria=False)
+    c = servizio.corpo_valuta("q", [{"text": "t"}], "a", a_fondo=True); assert c["reading"] == {"named_source": "graph", "question_scope": "on", "depth": "deep"} and servizio.corpo_valuta("q", [{"text": "t"}], "a", memoria=False, a_fondo=True)["reading"] == {"depth": "deep"} and "reading" not in servizio.corpo_valuta("q", [{"text": "t"}], a_fondo=True, memoria=False)
     class E:
         def valuta(s, c): return Esito(False, 400, codice="invalid_request", param="reading.depth") if "depth" in c.get("reading", {}) else Esito(True, 200, {"r": c["reading"]})
-    e, av = servizio.valuta(E(), c); assert e.dati["r"] == {"named_source": "graph"} and av == ["plugin:think_deeper_non_disponibile"]
+    e, av = servizio.valuta(E(), c); assert e.dati["r"] == {"named_source": "graph", "question_scope": "on"} and av == ["plugin:think_deeper_non_disponibile"]
 def test_giudizio_instabile_nella_vista():
     e = Esito(True, dati={"recommendation": {"action": "VERIFY"}, "depth": {"mode": "deep"}, "sentences": [{"id": 0, "start": 0, "end": 1, "text": "r", "status": "unverified", "cause": "source_order_not_confirmed", "source_order": {"message": "changes"}}]}); v = vista.costruisci(e, "q", [], "r"); assert v["a_fondo"] and v["frasi"][0]["altra_fonte"] == "changes" and not v["pulita"]
 def test_chat_con_e_senza_eos():

@@ -55,10 +55,10 @@ def test_configurazione(monkeypatch):
     assert CF.prova({"eos_url": "ftp://x"})[0].startswith("EOS address"); finto(401); assert CF.prova(c)[0].startswith("EOS key"); finto(200); assert CF.prova(c) == [] and "Knowledge API key" in CF.prova({**c, "dify_chiave": ""})[0] and "did not accept" in CF.prova({**c, "dify_chiave": "no"})[0]
     m.vecchio = True; assert CF.prova(c)[0].startswith("EOS graph")
 def test_richiesta_e_vecchio_eos():
-    c = servizio.corpo_valuta("q", [{"text": "t"}], "a"); assert c["reading"] == {"named_source": "graph"} and "reading" not in servizio.corpo_valuta("q", [{"text": "t"}]) and "reading" not in servizio.corpo_valuta("q", [{"text": "t"}], "a", memoria=False)
+    c = servizio.corpo_valuta("q", [{"text": "t"}], "a"); assert c["reading"] == {"named_source": "graph", "question_scope": "on"} and "reading" not in servizio.corpo_valuta("q", [{"text": "t"}]) and "reading" not in servizio.corpo_valuta("q", [{"text": "t"}], "a", memoria=False)
     class E:
         def valuta(s, c): return Esito(False, 400, codice="invalid_request", param="reading.named_source") if "reading" in c else Esito(True, 200, {})
-    e, av = servizio.valuta(E(), c); assert e.ok and av == ["plugin:controllo_sul_grafo_non_disponibile"]
+    e, av = servizio.valuta(E(), c); assert e.ok and av == ["plugin:lettura_con_la_domanda_non_disponibile", "plugin:controllo_sul_grafo_non_disponibile"]
 def test_esito_del_grafo_nella_vista():
     n = {"outcome": "not_confirmed", "named": ["X200"], "message": "Not in X200.", "graph": {"outcome": "not_confirmed", "support": .1, "facts": [{"document": "d", "title": "X200", "fact": "5 bar."}]}}
     v = {"object": "eos.evaluation", "recommendation": {"action": "VERIFY", "flagged": True, "status": "OK"}, "named_source": {"graph_checked": 2, "graph_confirmed": 1}, "sentences": [{"id": 0, "start": 0, "end": 2, "text": "Ab", "status": "unverified", "cause": "graph_not_confirmed", "named_source": n}]}
