@@ -3,6 +3,7 @@ R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path[:0] = 
 from eos_core import configura as CF, registro as RG, servizio, vista
 from eos_core.client import EosClient, Esito
 class Mondo:
+    antico = False                                                      # EOS che non conosce `complete`
     """Dify ed EOS finti: EOS tiene ciò che riceve, come quello vero (la versione solo se arriva)."""
     def __init__(s, docs, vecchio=False, brani=1): s.docs, s.noti, s.put, s.vecchio, s.brani, s.rotto = docs, {}, [], vecchio, brani, None
     def dify(s, r):
@@ -15,7 +16,9 @@ class Mondo:
     def eos(s, r):
         if s.vecchio: return httpx.Response(404, json={"error": {"code": "not_found"}})
         if r.method == "GET": return httpx.Response(200, json={"object": "list", "data": list(s.noti.values())}) if s.noti else httpx.Response(409, json={"error": {"code": "store_disabled", "message": "no memory for this application"}})
-        d = json.loads(r.content)["documents"][0]; s.put.append(d)
+        d = json.loads(r.content)["documents"][0]
+        if s.antico and "complete" in d: return httpx.Response(400, json={"error": {"code": "unknown_field", "param": "documents[0].complete"}})
+        s.put.append(d)
         if s.rotto is not None and len(s.put) >= s.rotto: return httpx.Response(503, json={"error": {"code": "graph_not_written"}})
         v = s.noti.setdefault(d["id"], {"id": d["id"], "passages": []}); v.update(title=d["title"], revision=d.get("revision"), active=d.get("active", True), registered=True, names=[])
         if "passages" in d: v["passages"] = (v["passages"] if d.get("append") else []) + d["passages"]
@@ -29,6 +32,9 @@ def test_documento_intero_poi_solo_differenze():
     assert set(m.noti) == {"a", "eu-1"} and len(m.noti["a"]["passages"]) == 120 and [("revision" in p, p["append"]) for p in m.put[:3]] == [(False, False), (False, True), (True, True)] and (w.stato["fase"], w.stato["pronti"], w.stato["documenti"]) == ("pronto", 2, 2)
     n = len(m.put); w.giro(); assert len(m.put) == n                                     # nulla di nuovo: nessuna scrittura
     m.docs[1]["indexing_status"] = "completed"; m.docs[0]["word_count"] = 11; m.docs[2]["doc_metadata"][1]["value"] = "Law 2"; w.giro(); assert set(m.noti) == {"a", "b", "eu-1"} and m.noti["a"]["revision"] == "dify:11:5" and m.noti["eu-1"]["title"] == "Law 2"
+def test_il_testo_vecchio_resta_fino_all_ultimo_pezzo():
+    m = Mondo([doc("a")], brani=120); m.lavoro().giro(); assert [p.get("complete") for p in m.put] == [False, False, None]
+    m = Mondo([doc("a")], brani=120); m.antico = True; w = m.lavoro(); w.giro(); assert w.stato["fase"] == "pronto" and len(m.put) == 3 and len(m.noti["a"]["passages"]) == 120
 def test_interrotto_a_meta_si_riprende():
     m = Mondo([doc("a")], brani=120); w = m.lavoro(); m.rotto = 2; w.giro(); assert w.stato["fase"] == "errore" and w.stato["errore"] == "graph_not_written" and m.noti["a"]["revision"] is None
     m.rotto = None; w.giro(); assert w.stato["fase"] == "pronto" and len(m.noti["a"]["passages"]) == 120 and m.noti["a"]["revision"]

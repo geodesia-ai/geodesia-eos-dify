@@ -203,6 +203,17 @@ The plugin contacts only the EOS address and the Dify address you set.
 
 The keys are never sent to the browser. See also [PRIVACY.md](PRIVACY.md).
 
+## What EOS says beside the outcome
+
+With a recent EOS the report also says:
+- **The answer does not cover the whole question:** you asked two things and the answer has only one. It is not delivered as verified, and the part without an answer is named.
+- **⚠️ The source adds…:** the sentence is right, but the source has an exception that the answer does not mention.
+- **💡 The document gives…:** the value that the document has instead of the wrong one. It is a suggestion to check, not a verification.
+- **A check that your rules require could not run:** the answer is not delivered as verified.
+- **🔒 Not sent online:** the online check found private data (an e-mail address, a phone number, a key, a term on your list) and kept the sentence inside.
+
+An older EOS does not say these things, and everything else works as before.
+
 ## Limits
 
 - **EOS can be wrong.** When a single detail of the answer is changed, it recognises the error in 82.8% of cases, and in 34.7% of the hard ones. Keep a person in charge of decisions that matter.

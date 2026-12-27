@@ -19,3 +19,6 @@ These runs show that the plugin works from end to end. They do not measure how o
 
     pip install dify_plugin pytest pyyaml httpx werkzeug
     python -m pytest tests -q
+
+## 27 December 2026: new fields of EOS
+Parts of the question without an answer, suggestion, exception, required check that did not run, sentence not sent online, old text kept until the last piece of a document is in: all tested without network, with the shared cases. The shared Python client was also run on a real EOS that has these fields. NOT tested again inside the real host product after this change.
