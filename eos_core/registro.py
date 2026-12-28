@@ -2,19 +2,40 @@
 Un solo lavoratore in sottofondo per configurazione: parte alla prima domanda o aprendo le pagine, poi riguarda ogni minuto. Nuovi, cambiati e tolti si aggiornano da soli.
 Non solleva mai: un problema diventa uno stato e un avviso."""
 from __future__ import annotations
-import threading, time
+import base64, threading, time
 from typing import Iterable, List, Optional
+from urllib.parse import urlsplit
 import httpx
 from .client import EosClient, controlla_indirizzo
 
 OGNI, LOTTO, PAGINE, SEGNO = 60.0, 50, 20000, "dify:"
 _serratura = threading.Lock(); _lavori: dict = {}
 
+ORIGINALI, PESO, INSIEME = {"pdf": "pdf", "html": "html", "htm": "html", "md": "markdown", "markdown": "markdown"}, 11_000_000, 2000      # il file più grande che si manda; i brani nella chiamata che porta il file
+
+
+def originale(nome: str, dati: bytes) -> Optional[dict]:
+    """Il file come lo vuole EOS (titoli, pagine e tabelle si leggono da lì), None se non è di un tipo che EOS legge."""
+    tipo = "pdf" if dati[:5] == b"%PDF-" else ORIGINALI.get(nome.rsplit(".", 1)[-1].lower())
+    if not tipo or (tipo == "pdf") != (dati[:5] == b"%PDF-") or not dati.strip() or len(dati) > PESO: return None
+    return {"kind": tipo, "content": base64.b64encode(dati).decode() if tipo == "pdf" else dati.decode("utf-8", "replace")}
+
+
+def scarica(c: httpx.Client, via: str, **k) -> bytes:
+    """Un file, senza mai tenerne in memoria più di quanto EOS accetta."""
+    with c.stream("GET", via, timeout=60, **k) as r:
+        r.raise_for_status(); parti, n = [], 0
+        for b in r.iter_bytes():
+            n += len(b); parti.append(b)
+            if n > PESO: raise ValueError("file_too_large")
+    return b"".join(parti)
+
+
 
 class DifyDocumenti:
     """Lettura delle basi di conoscenza con la «Knowledge API key» di Dify."""
     def __init__(self, url: str, chiave: str, transport: Optional[httpx.BaseTransport] = None):
-        self.c = httpx.Client(base_url=controlla_indirizzo(url), headers={"Authorization": "Bearer " + (chiave or "").strip()}, timeout=20, trust_env=False, transport=transport)
+        self._t = transport; self.c = httpx.Client(base_url=controlla_indirizzo(url), headers={"Authorization": "Bearer " + (chiave or "").strip()}, timeout=20, trust_env=False, transport=transport)
 
     def _pagine(self, via: str):
         p = 1
@@ -30,13 +51,21 @@ class DifyDocumenti:
             for x in self._pagine(f"/datasets/{b['id']}/documents"):
                 if x.get("indexing_status") != "completed" or x.get("archived") or x.get("enabled") is False: continue
                 m = {str(k.get("name")).lower(): k.get("value") for k in x.get("doc_metadata") or [] if k.get("value")}
-                i = str(m.get("source_id") or m.get("id_fonte") or m.get("fonte") or x["id"])[:256]; d = out.setdefault(i, {"id": i, "title": str(m.get("title") or m.get("titolo") or x["name"])[:512], "parti": []})
+                i = str(m.get("source_id") or m.get("id_fonte") or m.get("fonte") or x["id"])[:256]; d = out.setdefault(i, {"id": i, "title": str(m.get("title") or m.get("titolo") or x["name"])[:512], "parti": [], "file": str(x["name"])})
                 d["parti"].append((b["id"], x["id"], f"{x.get('word_count')}:{x.get('tokens')}"))            # la stessa fonte può stare in più documenti (articoli di una legge)
-        for d in out.values(): d["revision"] = (SEGNO + ",".join(sorted(p[2] for p in d["parti"])))[:200]
+        for d in out.values(): d["revision"] = (SEGNO + "2:" + ",".join(sorted(p[2] for p in d["parti"])))[:200]
         return list(out.values())
 
     def brani(self, d: dict) -> List[str]:
         return [y["content"][:50000] for b, x, _ in d["parti"] for y in self._pagine(f"/datasets/{b}/documents/{x}/segments") if y.get("enabled", True) and str(y.get("content") or "").strip()]
+
+    def originale(self, d: dict) -> Optional[dict]:
+        """Il file caricato in Dify (1.11+), dallo stesso indirizzo di Dify: del collegamento firmato si usa solo il percorso. None = non c'è o non si legge, e bastano i brani."""
+        if len(d["parti"]) != 1 or d.get("file", "").rsplit(".", 1)[-1].lower() not in ORIGINALI: return None
+        try:
+            b, x, _ = d["parti"][0]; r = self.c.get(f"/datasets/{b}/documents/{x}/download"); r.raise_for_status(); u = urlsplit(r.json()["url"]); s = urlsplit(str(self.c.base_url))
+            with httpx.Client(timeout=60, trust_env=False, transport=self._t) as c: return originale(d["file"], scarica(c, f"{s.scheme}://{s.netloc}{u.path}" + (f"?{u.query}" if u.query else "")))
+        except (httpx.HTTPError, httpx.InvalidURL, ValueError, KeyError, TypeError): return None
 
 
 class Lavoro:
@@ -44,10 +73,15 @@ class Lavoro:
         self.eos, self.app, self.dify, self.prima, self.vivo = eos, app, dify, set(), False
         self.stato: dict = {"fase": "in_attesa", "documenti": 0, "pronti": 0, "ora": "", "errore": "", "pronti_id": set(), "finito": 0.0}
 
-    intero = True
+    intero = legge = True                                            # legge: EOS sa leggere il file originale (dalla 1.14)
 
     def _manda(self, d: dict) -> None:
-        r = self.eos.chiama("PUT", "/v2/knowledge/documents", {"application": self.app, "documents": [d]}, timeout=120)
+        r = self.eos.chiama("PUT", "/v2/knowledge/documents", {"application": self.app, "documents": [d]}, timeout=330 if "original" in d else 120)
+        if not r.ok and "original" in d and r.codice not in ("eos_unreachable", "unauthorized", "invalid_api_key"):                                       # un file che EOS non legge non ferma il caricamento: restano i brani
+            if r.codice == "unknown_field" and r.param.endswith("original"): self.legge = False
+            P = d["passages"]; fine = {k: d[k] for k in ("revision", "complete") if k in d}; base = {k: x for k, x in d.items() if k not in ("original", "revision", "complete")}
+            for k in range(0, len(P), LOTTO): self._manda({**base, "passages": P[k:k + LOTTO], "append": k > 0, **(fine if k + LOTTO >= len(P) else {"complete": False} if self.intero else {})})
+            return
         if r.codice == "unknown_field" and "complete" in d: self.intero = False; return self._manda({k: x for k, x in d.items() if k != "complete"})      # EOS che non sa tenere il testo vecchio fino all'ultimo pezzo
         if not r.ok: raise RuntimeError(r.codice)
 
@@ -63,8 +97,9 @@ class Lavoro:
             while fare:
                 fare.sort(key=lambda d: d["id"] not in self.prima); d = fare.pop(0); s.update(fase="costruisce", ora=d["title"]); P = self.dify.brani(d)       # prima i documenti della domanda in corso
                 base = {"id": d["id"], "title": d["title"], "text": "\n".join(P)[:PAGINE]}
-                for k in range(0, max(1, len(P)), LOTTO):
-                    fine = k + LOTTO >= len(P); s["ora"] = f"{d['title']} ({min(k + LOTTO, len(P))}/{len(P)})"; self._manda({**base, "passages": P[k:k + LOTTO], "append": k > 0, **({"revision": d["revision"]} if fine else {"complete": False} if self.intero else {})})
+                o = self.dify.originale(d) if self.legge and P else None; k = 0
+                while k < max(1, len(P)):
+                    passo = INSIEME if o else LOTTO; fine = k + passo >= len(P); s["ora"] = f"{d['title']} ({min(k + passo, len(P))}/{len(P)})"; self._manda({**base, "passages": P[k:k + passo], "append": k > 0, **({"original": o} if o else {}), **({"revision": d["revision"]} if fine else {"complete": False} if self.intero else {})}); k += passo; o = None
                 s["pronti_id"].add(d["id"]); s["pronti"] += 1
             vivi = {d["id"] for d in D}
             for n in noti.values():                                                  # tolti da Dify: non si cancellano, ma non contano più

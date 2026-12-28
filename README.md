@@ -214,6 +214,18 @@ With a recent EOS the report also says:
 
 An older EOS does not say these things, and everything else works as before.
 
+## Tables and scans: the original file
+
+In a passage of plain text a table loses its rows and columns. With the original file EOS reads headings, pages and tables cell by cell, and reads scanned pages with text recognition (OCR) on its own machine. EOS does not keep the file.
+
+The plugin does it by itself: for each document of your knowledge bases it downloads the file from your Dify and sends it to EOS together with the passages. After the update, documents already in the graph are sent once more.
+
+- It needs EOS 1.14 or later. With an older EOS, or a file it cannot use, the text is loaded alone, as before.
+- **PDF, HTML and Markdown**, up to 11 MB and 2,000 passages for each document. Word and Excel files are not read: export them to PDF.
+- What EOS cannot read with certainty is marked as not readable and never used to confirm a sentence.
+- **Scans can still be misread.** On 44 scanned pages of public documents, the wrong numbers taken as certain were 0 in about 2,150 at 200 dpi, 3 in about 2,120 at 150 dpi and 11 in about 1,810 at 110 dpi. Between 5% and 19% of the numbers were not read. Below 140 dpi EOS says that the scan is coarse. In a scanned table without lines, rows can be misaligned.
+- A scanned page takes 3 to 15 seconds, depending on the machine. After 4 minutes the remaining pages are left unread, and EOS says how many.
+
 ## Limits
 
 - **EOS can be wrong.** When a single detail of the answer is changed, it recognises the error in 82.8% of cases, and in 34.7% of the hard ones. Keep a person in charge of decisions that matter.
@@ -222,7 +234,6 @@ An older EOS does not say these things, and everything else works as before.
 - EOS compares the answer with your documents. If a document is wrong, an answer that repeats it can be confirmed.
 - Between two versions of a document without dates, the order is a guess. Add dates to the document metadata (`valid_from`, `valid_to`).
 - Until the graph is complete, a sentence can stay "not confirmed" because its document is not in it yet.
-- Scanned PDFs without text have not been tested.
 - One check accepts up to 64 passages, 200,000 characters each and 1,500,000 in total.
 
 ## Tests

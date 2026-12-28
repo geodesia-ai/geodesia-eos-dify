@@ -5,11 +5,14 @@ from eos_core.client import EosClient, Esito
 class Mondo:
     antico = False                                                      # EOS che non conosce `complete`
     """Dify ed EOS finti: EOS tiene ciò che riceve, come quello vero (la versione solo se arriva)."""
-    def __init__(s, docs, vecchio=False, brani=1): s.docs, s.noti, s.put, s.vecchio, s.brani, s.rotto = docs, {}, [], vecchio, brani, None
+    def __init__(s, docs, vecchio=False, brani=1): s.docs, s.noti, s.put, s.vecchio, s.brani, s.rotto, s.presi, s.rifiuta = docs, {}, [], vecchio, brani, None, [], None
+    file = None
     def dify(s, r):
         p = r.url.path
+        if p.startswith("/files/"): s.presi.append(str(r.url)); return httpx.Response(200, content=s.file)
         if r.headers["authorization"] != "Bearer k": return httpx.Response(401)
         if p.endswith("/datasets"): return httpx.Response(200, json={"data": [{"id": "b"}], "has_more": False})
+        if p.endswith("/download"): return httpx.Response(200, json={"url": f"http://altrove.example/files/{p.split('/')[-2]}?sign=s"}) if s.file is not None else httpx.Response(404)
         n = int(r.url.params["page"])
         if p.endswith("/segments"): L = [{"content": f"Fact {i} of {p.split('/')[-2]}."} for i in range(s.brani)] + [{"content": "spento", "enabled": False}]; return httpx.Response(200, json={"data": L[(n - 1) * 100:n * 100], "has_more": len(L) > n * 100})
         return httpx.Response(200, json={"data": s.docs[(n - 1) * 100:n * 100], "has_more": len(s.docs) > n * 100})
@@ -18,6 +21,7 @@ class Mondo:
         if r.method == "GET": return httpx.Response(200, json={"object": "list", "data": list(s.noti.values())}) if s.noti else httpx.Response(409, json={"error": {"code": "store_disabled", "message": "no memory for this application"}})
         d = json.loads(r.content)["documents"][0]
         if s.antico and "complete" in d: return httpx.Response(400, json={"error": {"code": "unknown_field", "param": "documents[0].complete"}})
+        if "original" in d and s.rifiuta: return httpx.Response(400, json={"error": s.rifiuta})
         s.put.append(d)
         if s.rotto is not None and len(s.put) >= s.rotto: return httpx.Response(503, json={"error": {"code": "graph_not_written"}})
         v = s.noti.setdefault(d["id"], {"id": d["id"], "passages": []}); v.update(title=d["title"], revision=d.get("revision"), active=d.get("active", True), registered=True, names=[])
@@ -31,10 +35,19 @@ def test_documento_intero_poi_solo_differenze():
     m = Mondo([doc("a"), doc("b", indexing_status="indexing"), doc("c", doc_metadata=[{"name": "fonte", "value": "eu-1"}, {"name": "titolo", "value": "Law 1"}]), doc("d", enabled=False)], brani=120); w = m.lavoro(); w.giro()
     assert set(m.noti) == {"a", "eu-1"} and len(m.noti["a"]["passages"]) == 120 and [("revision" in p, p["append"]) for p in m.put[:3]] == [(False, False), (False, True), (True, True)] and (w.stato["fase"], w.stato["pronti"], w.stato["documenti"]) == ("pronto", 2, 2)
     n = len(m.put); w.giro(); assert len(m.put) == n                                     # nulla di nuovo: nessuna scrittura
-    m.docs[1]["indexing_status"] = "completed"; m.docs[0]["word_count"] = 11; m.docs[2]["doc_metadata"][1]["value"] = "Law 2"; w.giro(); assert set(m.noti) == {"a", "b", "eu-1"} and m.noti["a"]["revision"] == "dify:11:5" and m.noti["eu-1"]["title"] == "Law 2"
+    m.docs[1]["indexing_status"] = "completed"; m.docs[0]["word_count"] = 11; m.docs[2]["doc_metadata"][1]["value"] = "Law 2"; w.giro(); assert set(m.noti) == {"a", "b", "eu-1"} and m.noti["a"]["revision"] == "dify:2:11:5" and m.noti["eu-1"]["title"] == "Law 2"
 def test_il_testo_vecchio_resta_fino_all_ultimo_pezzo():
     m = Mondo([doc("a")], brani=120); m.lavoro().giro(); assert [p.get("complete") for p in m.put] == [False, False, None]
     m = Mondo([doc("a")], brani=120); m.antico = True; w = m.lavoro(); w.giro(); assert w.stato["fase"] == "pronto" and len(m.put) == 3 and len(m.noti["a"]["passages"]) == 120
+def test_file_originale():
+    m = Mondo([doc("a"), doc("b", "b.docx")], brani=120); m.file = b"%PDF-1.7 x"; w = m.lavoro(); w.giro()
+    a, b = [[p for p in m.put if p["id"] == i] for i in "ab"]; assert len(a) == 1 and len(a[0]["passages"]) == 120 and a[0]["original"] == {"kind": "pdf", "content": "JVBERi0xLjcgeA=="} and a[0]["revision"] and len(b) == 3 and not any("original" in p for p in b)
+    assert m.presi == ["http://dify/files/a?sign=s"]                                     # sempre dall'indirizzo di Dify, mai da quello scritto nel collegamento
+def test_file_che_eos_non_legge():
+    for e, legge in (({"code": "unknown_field", "param": "documents[0].original"}, False), ({"code": "invalid_request", "message": "pdf_too_long"}, True)):
+        m = Mondo([doc("a")], brani=120); m.file, m.rifiuta = b"%PDF-1.7 x", e; w = m.lavoro(); w.giro()
+        assert w.stato["fase"] == "pronto" and w.legge == legge and [("original" in p, len(p["passages"]), p["append"], p.get("complete"), "revision" in p) for p in m.put] == [(False, 50, False, False, False), (False, 50, True, False, False), (False, 20, True, None, True)] and len(m.noti["a"]["passages"]) == 120
+    m = Mondo([doc("a"), doc("b", "b.html")]); m.file = b"0" * 11_000_001; w = m.lavoro(); w.giro(); assert w.stato["fase"] == "pronto" and not any("original" in p for p in m.put)      # troppo grande, o non è il tipo che dice
 def test_interrotto_a_meta_si_riprende():
     m = Mondo([doc("a")], brani=120); w = m.lavoro(); m.rotto = 2; w.giro(); assert w.stato["fase"] == "errore" and w.stato["errore"] == "graph_not_written" and m.noti["a"]["revision"] is None
     m.rotto = None; w.giro(); assert w.stato["fase"] == "pronto" and len(m.noti["a"]["passages"]) == 120 and m.noti["a"]["revision"]
