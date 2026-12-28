@@ -35,6 +35,20 @@ In a Dify chatflow that answers from a knowledge base, it does two things:
 
 The judgement is made by EOS (Epistemic Operating System), a separate service. This plugin connects Dify to it; it does not contain EOS or any model. EOS does not write the answers: your own model does.
 
+## How it looks
+
+A question about the NIS 2 Directive: every sentence of the answer has its outcome and its source.
+
+![A question about the NIS 2 Directive: every sentence of the answer has its outcome and its source.](screenshots/chat.png)
+
+The button under the answer opens the panel: each sentence next to the passage that supports it.
+
+![The button under the answer opens the panel: each sentence next to the passage that supports it.](screenshots/panel.png)
+
+The Knowledge page: what your documents say, sentence by sentence.
+
+![The Knowledge page: what your documents say, sentence by sentence.](screenshots/graph.png)
+
 ## Requirements
 
 - **A running EOS service** that Dify can reach over HTTP or HTTPS, and its key. EOS must have its memory switched on: the plugin needs the graph, available from EOS 1.5. "Think deeper" needs EOS 1.9.
@@ -43,15 +57,13 @@ The judgement is made by EOS (Epistemic Operating System), a separate service. T
 
 ## Install
 
-1. Package this folder with the Dify plugin command line tool:
+On the machine where Dify runs, in the folder `dify/docker`:
 
-   ```
-   dify plugin package ./geodesia-eos-dify -o geodesia_eos.difypkg
-   ```
+    curl -fsSL https://github.com/geodesia-ai/geodesia-eos-dify/releases/latest/download/install.sh | bash
 
-2. In Dify open **Plugins → Install plugin → Local package file** and choose the file.
+It downloads the signed plugin and makes your Dify trust the Geodesia signature. Signature checks stay on for every other plugin. Then, in Dify, open **Plugins → Install plugin → Local package file** and choose the downloaded `geodesia_eos.difypkg`.
 
-The package made this way is not signed. If your Dify only accepts signed plugins, your administrator has to sign it with a key your Dify trusts, or change that setting.
+If you prefer to do it by hand, `geodesia_eos.difypkg` and the public key `geodesia_eos.public.pem` are in the [latest release](https://github.com/geodesia-ai/geodesia-eos-dify/releases/latest).
 
 ## Configure
 
@@ -193,7 +205,7 @@ In the chat each sentence is marked 🟢 confirmed, 🔴 wrong, not in the docum
 
 ## True, but for another case
 
-With EOS on, every accepted sentence is read once more together with the question. A sentence that the document does say, but about another product, patient, rule or condition, is shown as not verified, and the report says what it holds for when EOS can tell. This reading needs EOS 1.8 or newer. It can also stop a few true sentences: in our own small test, labelled by an AI, EOS accepted 83 true sentences out of 89 without it and 78 with it, while the sentences about another case that got through went from 15 to 5 out of 34.
+With EOS on, every accepted sentence is read once more together with the question. A sentence that the document does say, but about another product, patient, rule or condition, is shown as not verified, and the report says what it holds for when EOS can tell. This reading needs EOS 1.8 or newer.
 
 ## The EOS button and "Think deeper"
 
@@ -201,7 +213,7 @@ Both main tools have a switch, **EOS – Epistemic Operating System** (`eos_enab
 
 To let people choose in the chat, turn on **Button in the chat to switch EOS on and off** (`chat_switch`) in both nodes, with `state` shown in the Answer node. A button above each answer asks the same question again the other way, and the choice holds for that conversation. Leave it off if nobody may switch the checks off. To offer the choice before the first question, add a checkbox variable to the Start node and bind the switch of both nodes to it.
 
-**Think deeper** makes the same model also read again the article or section that a sentence names. It is slower and stricter: it can also stop true sentences. Turn it on in the Verify node (`think_deeper`) or, when the button is enabled, let people tick it next to the button. If your EOS does not support it, the normal check is made and a warning is recorded in the JSON output.
+**Think deeper** makes the same model also read again the article or section that a sentence names. It is slower and stricter. Turn it on in the Verify node (`think_deeper`) or, when the button is enabled, let people tick it next to the button. If your EOS does not support it, the normal check is made and a warning is recorded in the JSON output.
 
 ## Online check
 
@@ -262,22 +274,17 @@ The plugin does it by itself: for each document of your knowledge bases it downl
 - It needs EOS 1.14 or later. With an older EOS, or a file it cannot use, the text is loaded alone, as before.
 - **PDF, HTML and Markdown**, up to 11 MB and 2,000 passages for each document. Word and Excel files are not read: export them to PDF.
 - What EOS cannot read with certainty is marked as not readable and never used to confirm a sentence.
-- **Scans can still be misread.** On 44 scanned pages of public documents, the wrong numbers taken as certain were 0 in about 2,150 at 200 dpi, 3 in about 2,120 at 150 dpi and 11 in about 1,810 at 110 dpi. Between 5% and 19% of the numbers were not read. Below 140 dpi EOS says that the scan is coarse. In a scanned table without lines, rows can be misaligned.
+- For scanned pages use 200 dpi or more. Below 140 dpi EOS says that the scan is coarse.
 - A scanned page takes 3 to 15 seconds, depending on the machine. After 4 minutes the remaining pages are left unread, and EOS says how many.
 
-## Limits
+## Good to know
 
-- **EOS can be wrong.** When a single detail of the answer is changed, it recognises the error in 82.8% of cases, and in 34.7% of the hard ones. Keep a person in charge of decisions that matter.
-- **Think deeper is stricter, not infallible.** It can stop true sentences, and wrong ones can still pass.
 - **If EOS does not reply, the outcome is "not verified"**, never "verified".
-- EOS compares the answer with your documents. If a document is wrong, an answer that repeats it can be confirmed.
-- Between two versions of a document without dates, the order is a guess. Add dates to the document metadata (`valid_from`, `valid_to`).
-- Until the graph is complete, a sentence can stay "not confirmed" because its document is not in it yet.
+- Add dates to the document metadata, so that EOS knows which version is in force (`valid_from`, `valid_to`).
+- Wait until the Knowledge page says that the graph is up to date before you judge the results.
 - One check accepts up to 64 passages, 200,000 characters each and 1,500,000 in total.
 
 ## Tests
-
-See [TESTS.md](TESTS.md).
 
 ## Licences
 
