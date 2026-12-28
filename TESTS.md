@@ -32,3 +32,7 @@ Later the same day, inside a real, empty Dify 1.21.0, separate from any Dify in 
 - With the automatic split of Dify the search returned two passages of another study, and EOS accepted nothing: the answer depends on what the knowledge base finds.
 
 One document that had been used before in the tests: it shows that the path works, not how often EOS is right.
+
+## 28 December 2026: two versions of a document, an exception left out
+
+A sentence that is true only in the older version of a document is shown as not confirmed, with the reason. An answer that leaves out an exception of the source is shown with a warning and with what it leaves out. Tested without network, with the shared cases.
