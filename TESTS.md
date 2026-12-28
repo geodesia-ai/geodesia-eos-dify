@@ -25,3 +25,10 @@ Parts of the question without an answer, suggestion, exception, required check t
 
 ## 28 December 2026: the original file
 The file goes with the passages (PDF, HTML, Markdown); an older EOS, a file too large, of another kind or that cannot be downloaded leaves the text alone and never stops the loading: tested without network.
+
+Later the same day, inside a real, empty Dify 1.21.0, separate from any Dify in use, with a test build of EOS 1.14 and signature check on: package 0.9.2 signed and installed, two pages of a public medicine leaflet with tables uploaded as PDF, a chatflow with *Knowledge Retrieval* and *Check the Answer* with Think Deeper. The plugin sent the PDF to EOS by itself and EOS read the 4 tables from it.
+
+- Six answers, three true and three with the number of another cell: the three false ones were stopped. Of the three true ones, one was accepted. For the other two the retrieval of Dify (economy index, keywords) had not returned the passage with those rows; EOS said "Not in the documents found" for one and "Wrong" for the other, where "not found" would have been the right word.
+- With the automatic split of Dify the search returned two passages of another study, and EOS accepted nothing: the answer depends on what the knowledge base finds.
+
+One document that had been used before in the tests: it shows that the path works, not how often EOS is right.
