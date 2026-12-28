@@ -51,7 +51,7 @@ The Knowledge page: what your documents say, sentence by sentence.
 
 ## Requirements
 
-- **A running EOS service** that Dify can reach over HTTP or HTTPS, and its key. EOS must have its memory switched on: the plugin needs the graph, available from EOS 1.5. "Think deeper" needs EOS 1.9.
+- **A running EOS service** that Dify can reach over HTTP or HTTPS, and its key. Version 1.14 or later, with its memory switched on.
 - **Dify** with plugin support. The manifest does not set a minimum version; the plugin has been used on Dify 1.21.0, self-hosted. It runs on Python 3.12, amd64 or arm64.
 - **A Dify Knowledge API key** (`dataset-…`), so that the graph can be built from your documents.
 
@@ -140,7 +140,7 @@ Every parameter, output and message is in English. The names changed in 0.10.0: 
 
 With this tool, EOS takes out of the passages found those that are **repeated** or carry **hidden instructions**, and says which and why.
 
-- EOS decides, not the plugin. It needs EOS 1.12 or later: with an earlier one, or if EOS does not reply, nothing is taken out and `cleaned` is false.
+- EOS decides, not the plugin. If EOS does not reply, nothing is taken out and `cleaned` is false.
 - Passages that are off topic stay. Taking them out did not make the answers better in our test: out of 400 questions 19 answers got better and 24 got worse, read blind by an AI.
 - A passage on the same subject but about another case (for example the dose for children when the question is about adults) counts as on topic. The check of the answer looks at that.
 
@@ -217,7 +217,7 @@ To let people choose in the chat, turn on **Button in the chat to switch EOS on 
 
 ## Online check
 
-**Online check** is a second look on the web, after the check on your documents. It needs EOS 1.10 with the online check switched on by its administrator.
+**Online check** is a second look on the web, after the check on your documents. The administrator of EOS switches it on.
 
 - **References:** each entry of a bibliography is looked up in OpenAlex and Crossref. You see whether it exists, whether authors and year match, and whether the article was retracted.
 - **Sentences:** each one is searched on the web, and the same model that reads your documents reads the pages found.
@@ -263,7 +263,7 @@ With a recent EOS the report also says:
 - **A check that your rules require could not run:** the answer is not delivered as verified.
 - **🔒 Not sent online:** the online check found private data (an e-mail address, a phone number, a key, a term on your list) and kept the sentence inside.
 
-An older EOS does not say these things, and everything else works as before.
+An answer is delivered as verified only when EOS says that it can be. EOS says so from version 1.14: with an older one every answer carries a notice, so update EOS first.
 
 ## Tables and scans: the original file
 
@@ -271,7 +271,7 @@ In a passage of plain text a table loses its rows and columns. With the original
 
 The plugin does it by itself: for each document of your knowledge bases it downloads the file from your Dify and sends it to EOS together with the passages. After the update, documents already in the graph are sent once more.
 
-- It needs EOS 1.14 or later. With an older EOS, or a file it cannot use, the text is loaded alone, as before.
+- With a file that EOS cannot use, the text is loaded alone.
 - **PDF, HTML and Markdown**, up to 11 MB and 2,000 passages for each document. Word and Excel files are not read: export them to PDF.
 - What EOS cannot read with certainty is marked as not readable and never used to confirm a sentence.
 - For scanned pages use 200 dpi or more. Below 140 dpi EOS says that the scan is coarse.
