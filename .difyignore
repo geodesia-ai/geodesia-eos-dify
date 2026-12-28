@@ -9,3 +9,4 @@ TESTS.md
 .env
 *.pem
 *.difypkg
+assets/
