@@ -1,4 +1,4 @@
-path: /api/<azione>
+path: /api/<action>
 method: POST
 extra:
   python:

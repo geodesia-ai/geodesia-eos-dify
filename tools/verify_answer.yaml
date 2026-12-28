@@ -1,37 +1,31 @@
 identity:
-  name: verifica_risposta
+  name: verify_answer
   author: geodesia
   label:
     en_US: Verify the answer
-    it_IT: Verifica la risposta
 description:
   human:
     en_US: 'After the answer: which sentences hold, with the evidence, and what to do next.'
-    it_IT: 'Dopo la risposta: quali frasi reggono, con le prove, e che cosa fare.'
   llm: Call AFTER writing an answer, with the question, the same documents and the answer. Returns the recommended action, the status of each sentence with its evidence, a safe answer and a link to the
-    panel. Deliver the answer as verified only if consegnabile is true.
+    panel. Deliver the answer as verified only if deliverable is true.
 parameters:
-- name: eos_attivo
+- name: eos_enabled
   type: boolean
   required: false
   form: form
   label:
     en_US: EOS – Epistemic Operating System
-    it_IT: EOS – Epistemic Operating System
   human_description:
     en_US: On = EOS checks. Off = EOS is not called and nothing is checked. It can follow a variable of the chat.
-    it_IT: Acceso = EOS controlla. Spento = EOS non viene chiamato e nulla è controllato. Può seguire una variabile della chat.
   default: true
-- name: scelta_in_chat
+- name: chat_switch
   type: boolean
   required: false
   form: form
   label:
     en_US: Button in the chat to switch EOS on and off
-    it_IT: Pulsante in chat per accendere e spegnere EOS
   human_description:
     en_US: Shows the button above each answer; the choice holds for that conversation. Leave it off if people must not switch the checks off. Set it the same way in every EOS node.
-    it_IT: Mostra il pulsante sopra ogni risposta; la scelta vale per quella conversazione. Lascia spento se nessuno deve poter disattivare i controlli. Va impostato uguale in tutti i nodi EOS.
   default: false
 - name: think_deeper
   type: boolean
@@ -39,10 +33,8 @@ parameters:
   form: form
   label:
     en_US: Think deeper
-    it_IT: Think deeper
   human_description:
     en_US: The same model also reads again the article or section that a sentence names. Slower and stricter - it can also stop true sentences. With the button in the chat, each person can choose it.
-    it_IT: Lo stesso modello rilegge ogni frase accettata in modi diversi. Più lento e più severo - può fermare anche frasi vere. Con il pulsante in chat ognuno può sceglierlo.
   default: false
 - name: online_check
   type: boolean
@@ -50,142 +42,106 @@ parameters:
   form: form
   label:
     en_US: Online check
-    it_IT: Controllo online
   human_description:
     en_US: A second look on the web, after the check on your documents. It looks up the references in public archives and the sentences on web pages, read by the same model. The sentences and references are sent online; your documents are not. With the button in the chat, each person can choose it.
-    it_IT: Un secondo sguardo sul web, dopo il controllo sui tuoi documenti. Cerca le citazioni negli archivi pubblici e le frasi nelle pagine web, lette dallo stesso modello. Le frasi e le citazioni escono online; i tuoi documenti no. Con il pulsante in chat ognuno può sceglierlo.
   default: false
-- name: domanda
+- name: question
   type: string
   required: true
   form: llm
   label:
     en_US: Question
-    it_IT: Domanda
   human_description:
     en_US: Question
-    it_IT: Domanda
   llm_description: The user's question.
-- name: documenti
+- name: documents
   type: array
   required: false
   form: llm
   label:
     en_US: Documents (output of Knowledge Retrieval)
-    it_IT: Documenti (uscita di Knowledge Retrieval)
   human_description:
     en_US: Documents (output of Knowledge Retrieval)
-    it_IT: Documenti (uscita di Knowledge Retrieval)
   llm_description: List of retrieved chunks, each with text, title, source, version and dates.
-- name: documenti_2
+- name: documents_2
   type: array
   required: false
   form: llm
   label:
     en_US: More documents (second search)
-    it_IT: Altri documenti (seconda ricerca)
   human_description:
     en_US: More documents (second search)
-    it_IT: Altri documenti (seconda ricerca)
   llm_description: Chunks of a second search, joined to the first.
-- name: risposta
+- name: answer
   type: string
   required: true
   form: llm
   label:
     en_US: Answer to verify
-    it_IT: Risposta da verificare
   human_description:
     en_US: Answer to verify
-    it_IT: Risposta da verificare
   llm_description: The answer to verify, word for word.
-- name: alla_data
+- name: as_of
   type: string
   required: false
   form: llm
   label:
     en_US: Evaluate as of (YYYY-MM-DD)
-    it_IT: Valuta alla data (AAAA-MM-GG)
   human_description:
     en_US: Evaluate as of (YYYY-MM-DD)
-    it_IT: Valuta alla data (AAAA-MM-GG)
   llm_description: Reference date, YYYY-MM-DD, only if the user asks about a given date.
-- name: caso
+- name: case_id
   type: string
   required: false
   form: llm
   label:
     en_US: Case identifier (same for all rounds)
-    it_IT: Identificativo del caso (uguale per tutti i giri)
   human_description:
     en_US: Case identifier (same for all rounds)
-    it_IT: Identificativo del caso (uguale per tutti i giri)
   llm_description: Case identifier (same for all rounds)
-- name: giro
+- name: round
   type: number
   required: false
   form: form
   label:
     en_US: Round (0 = first)
-    it_IT: Giro (0 = primo)
   human_description:
     en_US: Round (0 = first)
-    it_IT: Giro (0 = primo)
   default: 0
   min: 0
   max: 10
-- name: lingua
-  type: select
-  required: false
-  form: form
-  label:
-    en_US: Language
-    it_IT: Lingua
-  human_description:
-    en_US: Language
-    it_IT: Lingua
-  default: it
-  options:
-  - value: it
-    label:
-      en_US: Italian
-      it_IT: Italiano
-  - value: en
-    label:
-      en_US: English
-      it_IT: Inglese
 output_schema:
   type: object
   properties:
-    documenti_dal_grafo:
+    graph_passages:
       type: array
       items:
         type: object
-    azione: &id003
+    action: &id003
       type: string
-    consegnabile: &id002
+    deliverable: &id002
       type: boolean
-    smentite: &id001
+    contradicted: &id001
       type: number
-    non_verificate: *id001
-    sostenute: *id001
-    da_riscrivere: *id002
-    correzioni: *id003
-    prompt_inviato: *id003
-    risposta_sicura: *id003
-    risposta_consegna: *id003
-    pannello: *id003
-    pannello_id: *id003
-    riepilogo: *id003
-    stato: *id003
-    evidenziata: *id003
-    prompt_corretto: *id003
-    sufficienza: *id003
-    in_rete: *id003
-    valutazione: *id003
-    ricevuta: *id003
-    verificato: *id002
-    errore: *id003
+    not_verified: *id001
+    supported: *id001
+    rewrite: *id002
+    corrections: *id003
+    sent_prompt: *id003
+    safe_answer: *id003
+    answer_to_deliver: *id003
+    panel: *id003
+    panel_id: *id003
+    report: *id003
+    state: *id003
+    highlighted: *id003
+    corrected_prompt: *id003
+    sufficiency: *id003
+    online_result: *id003
+    evaluation_id: *id003
+    receipt_id: *id003
+    verified: *id002
+    error: *id003
 extra:
   python:
-    source: tools/verifica_risposta.py
+    source: tools/verify_answer.py

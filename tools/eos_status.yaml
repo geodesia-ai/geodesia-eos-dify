@@ -1,29 +1,27 @@
 identity:
-  name: stato_eos
+  name: eos_status
   author: geodesia
   label:
     en_US: EOS status
-    it_IT: Stato di EOS
 description:
   human:
     en_US: Is EOS ready, and what is switched on?
-    it_IT: EOS è pronto? Che cosa è acceso?
   llm: Tells whether the EOS service is ready and which modules are on.
 parameters: []
 output_schema:
   type: object
   properties:
-    pronto: &id001
+    ready: &id001
       type: boolean
-    memoria: *id001
-    archivio: *id001
-    moduli:
+    memory: *id001
+    archive: *id001
+    modules:
       type: array
       items:
         type: string
-    verificato: *id001
-    errore:
+    verified: *id001
+    error:
       type: string
 extra:
   python:
-    source: tools/stato_eos.py
+    source: tools/eos_status.py

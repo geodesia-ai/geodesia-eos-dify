@@ -1,84 +1,71 @@
 identity:
-  name: memoria_e_ricevute
+  name: memory_and_receipts
   author: geodesia
   label:
     en_US: Memory and receipts
-    it_IT: Memoria e ricevute
 description:
   human:
     en_US: Conflicts between sources, proposals, history, signed receipts.
-    it_IT: Conflitti tra fonti, proposte, storia, ricevute firmate.
   llm: Reads the EOS memory of the application (conflicts between sources, proposals, history) or the signed receipt of an evaluation.
 parameters:
-- name: cosa
+- name: what
   type: select
   required: true
   form: form
   label:
     en_US: What to read
-    it_IT: Che cosa leggere
   human_description:
     en_US: What to read
-    it_IT: Che cosa leggere
-  default: conflitti
+  default: conflicts
   options:
-  - value: conflitti
+  - value: conflicts
     label:
       en_US: Conflicts
-      it_IT: Conflitti
-  - value: proposte
+  - value: proposals
     label:
       en_US: Proposals
-      it_IT: Proposte
-  - value: storia
+  - value: history
     label:
       en_US: History
-      it_IT: Storia
-  - value: debito
+  - value: debt
     label:
       en_US: Reviews to do
-      it_IT: Revisioni da fare
-  - value: ricevuta
+  - value: receipt_id
     label:
       en_US: Signed receipt
-      it_IT: Ricevuta firmata
-- name: valutazione
+- name: evaluation_id
   type: string
   required: false
   form: llm
   label:
     en_US: Evaluation identifier (for the receipt)
-    it_IT: Identificativo della valutazione (per la ricevuta)
   human_description:
     en_US: Evaluation identifier (for the receipt)
-    it_IT: Identificativo della valutazione (per la ricevuta)
   llm_description: Evaluation identifier (for the receipt)
-- name: applicazione
+- name: application
   type: string
   required: false
   form: form
   label:
     en_US: Application (empty = the one in the credentials)
-    it_IT: Applicazione (vuoto = quella delle credenziali)
   human_description:
     en_US: Application (empty = the one in the credentials)
-    it_IT: Applicazione (vuoto = quella delle credenziali)
 output_schema:
   type: object
   properties:
-    numero:
+    count:
       type: number
-    elementi:
+    items:
       type: array
       items:
         type: object
-    ricevuta: &id002
+    receipt_id: &id002
       type: string
-    integra: &id001
+    intact: &id001
       type: boolean
-    firma_valida: *id001
-    verificato: *id001
-    errore: *id002
+    valid_signature: *id001
+    verified: *id001
+    error: *id002
 extra:
   python:
-    source: tools/memoria_e_ricevute.py
+    source: tools/memory_and_receipts.py

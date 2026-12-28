@@ -1,11 +1,10 @@
-version: 0.9.3
+version: 0.10.0
 type: plugin
 author: geodesia
 name: geodesia_eos
-label: {en_US: Geodesia EOS, it_IT: Geodesia EOS}
+label: {en_US: Geodesia EOS}
 description:
   en_US: Checks whether a RAG answer is supported by its sources, sentence by sentence, and shows the evidence.
-  it_IT: Dice se la risposta di un RAG è sostenuta dalle fonti, frase per frase, e mostra le prove.
 icon: icon.svg
 created_at: "2026-12-23T00:00:00Z"
 resource:

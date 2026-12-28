@@ -3,10 +3,8 @@ identity:
   name: geodesia_eos
   label:
     en_US: Geodesia EOS
-    it_IT: Geodesia EOS
   description:
     en_US: Checks RAG answers against their sources
-    it_IT: Controlla le risposte RAG sulle fonti
   icon: icon.svg
 credentials_for_provider:
   eos_url:
@@ -14,94 +12,76 @@ credentials_for_provider:
     required: true
     label:
       en_US: EOS address (IP or name, with the port)
-      it_IT: Indirizzo di EOS (IP o nome, con la porta)
     placeholder:
       en_US: 192.168.1.20:8791
-      it_IT: 192.168.1.20:8791
   eos_key:
     type: secret-input
     required: true
     label:
       en_US: EOS key
-      it_IT: Chiave di EOS
     placeholder:
       en_US: Key
-      it_IT: Chiave
-  dify_chiave:
+  dify_key:
     type: secret-input
     required: true
     label:
       en_US: Dify Knowledge API key, to build the graph
-      it_IT: Chiave «Knowledge API» di Dify, per costruire il grafo
     placeholder:
       en_US: dataset-…
-      it_IT: dataset-…
   dify_url:
     type: text-input
     required: false
     default: http://nginx/v1
     label:
       en_US: Dify API address, to build the graph
-      it_IT: Indirizzo dell'API di Dify, per costruire il grafo
     placeholder:
       en_US: http://nginx/v1
-      it_IT: http://nginx/v1
-  applicazione:
+  application:
     type: text-input
     required: false
     default: dify
     label:
       en_US: EOS application name
-      it_IT: Nome dell'applicazione in EOS
     placeholder:
       en_US: dify
-      it_IT: dify
   online:
     type: select
     required: false
     default: choose
     label:
       en_US: Online check (sends sentences and references to the web, never your documents)
-      it_IT: Controllo online (invia sul web frasi e citazioni, mai i tuoi documenti)
     options:
     - value: choose
       label:
         en_US: Let the node or the person choose
-        it_IT: Sceglie il nodo o la persona
     - value: always
       label:
         en_US: Always on
-        it_IT: Sempre acceso
     - value: never
       label:
         en_US: Never
-        it_IT: Mai
-  pannello_url:
+  panel_url:
     type: text-input
     required: false
     label:
       en_US: 'Optional: address of the graph pages (endpoint URL)'
-      it_IT: 'Facoltativo: indirizzo delle pagine del grafo (URL dell''endpoint)'
     placeholder:
       en_US: http://127.0.0.1:8088/e/…
-      it_IT: http://127.0.0.1:8088/e/…
-  giorni:
+  days:
     type: text-input
     required: false
     default: '30'
     label:
       en_US: Days to keep panels
-      it_IT: Giorni di conservazione dei pannelli
     placeholder:
       en_US: '30'
-      it_IT: '30'
 tools:
-- tools/controlla_contesto.yaml
-- tools/pulisci_contesto.yaml
-- tools/verifica_risposta.yaml
-- tools/correggi_prompt.yaml
-- tools/memoria_e_ricevute.yaml
-- tools/stato_eos.yaml
+- tools/check_context.yaml
+- tools/clean_context.yaml
+- tools/verify_answer.yaml
+- tools/correct_prompt.yaml
+- tools/memory_and_receipts.yaml
+- tools/eos_status.yaml
 extra:
   python:
     source: provider/geodesia_eos.py

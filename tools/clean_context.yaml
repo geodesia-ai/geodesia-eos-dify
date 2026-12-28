@@ -1,120 +1,86 @@
 identity:
-  name: pulisci_contesto
+  name: clean_context
   author: geodesia
   label:
     en_US: Clean the context
-    it_IT: Pulisci il contesto
 description:
   human:
     en_US: 'Put it right before the LLM: repeated passages and passages with hidden instructions stay out.'
-    it_IT: 'Subito prima del modello: restano fuori i brani ripetuti o con istruzioni nascoste.'
   llm: Call after the search and before writing an answer, with the question and all the retrieved documents. Returns only the documents that speak of the question, unchanged, and the list of the ones taken out.
 parameters:
-- name: eos_attivo
+- name: eos_enabled
   type: boolean
   required: false
   form: form
   label:
     en_US: EOS – Epistemic Operating System
-    it_IT: EOS – Epistemic Operating System
   human_description:
     en_US: On = EOS checks. Off = EOS is not called and nothing is checked. It can follow a variable of the chat.
-    it_IT: Acceso = EOS controlla. Spento = EOS non viene chiamato e nulla è controllato. Può seguire una variabile della chat.
   default: true
-- name: scelta_in_chat
+- name: chat_switch
   type: boolean
   required: false
   form: form
   label:
     en_US: Button in the chat to switch EOS on and off
-    it_IT: Pulsante in chat per accendere e spegnere EOS
   human_description:
     en_US: Shows the button above each answer; the choice holds for that conversation. Leave it off if people must not switch the checks off. Set it the same way in every EOS node.
-    it_IT: Mostra il pulsante sopra ogni risposta; la scelta vale per quella conversazione. Lascia spento se nessuno deve poter disattivare i controlli. Va impostato uguale in tutti i nodi EOS.
   default: false
-- name: domanda
+- name: question
   type: string
   required: true
   form: llm
   label:
     en_US: Question
-    it_IT: Domanda
   human_description:
     en_US: Question
-    it_IT: Domanda
   llm_description: The user's question.
-- name: documenti
+- name: documents
   type: array
   required: false
   form: llm
   label:
     en_US: Documents (output of Knowledge Retrieval)
-    it_IT: Documenti (uscita di Knowledge Retrieval)
   human_description:
     en_US: Documents (output of Knowledge Retrieval)
-    it_IT: Documenti (uscita di Knowledge Retrieval)
   llm_description: List of retrieved chunks, each with text, title, source, version and dates.
-- name: documenti_2
+- name: documents_2
   type: array
   required: false
   form: llm
   label:
     en_US: More documents (second search)
-    it_IT: Altri documenti (seconda ricerca)
   human_description:
     en_US: More documents (second search)
-    it_IT: Altri documenti (seconda ricerca)
   llm_description: Chunks of a second search, joined to the first.
-- name: alla_data
+- name: as_of
   type: string
   required: false
   form: llm
   label:
     en_US: Evaluate as of (YYYY-MM-DD)
-    it_IT: Valuta alla data (AAAA-MM-GG)
   human_description:
     en_US: Evaluate as of (YYYY-MM-DD)
-    it_IT: Valuta alla data (AAAA-MM-GG)
   llm_description: Reference date, YYYY-MM-DD, only if the user asks about a given date.
-- name: lingua
-  type: select
-  required: false
-  form: form
-  label:
-    en_US: Language
-    it_IT: Lingua
-  human_description:
-    en_US: Language
-    it_IT: Lingua
-  default: it
-  options:
-  - value: it
-    label:
-      en_US: Italian
-      it_IT: Italiano
-  - value: en
-    label:
-      en_US: English
-      it_IT: Inglese
 output_schema:
   type: object
   properties:
-    documenti:
+    documents:
       type: array
       items:
         type: object
-    documenti_tolti:
+    removed_documents:
       type: array
       items:
         type: object
-    tolti:
+    removed:
       type: number
-    pulito:
+    cleaned:
       type: boolean
-    riepilogo:
+    report:
       type: string
-    errore:
+    error:
       type: string
 extra:
   python:
-    source: tools/pulisci_contesto.py
+    source: tools/clean_context.py

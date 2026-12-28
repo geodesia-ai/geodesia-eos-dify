@@ -4,42 +4,34 @@ settings:
   required: false
   label:
     en_US: EOS address (only if it differs from the plugin settings)
-    it_IT: Indirizzo di EOS (solo se diverso dalle impostazioni del plugin)
   placeholder:
     en_US: http://rag-verify:8791
-    it_IT: http://rag-verify:8791
 - name: eos_key
   type: secret-input
   required: false
   label:
     en_US: EOS key (only if it differs from the plugin settings)
-    it_IT: Chiave di EOS (solo se diverso dalle impostazioni del plugin)
   placeholder:
     en_US: Key
-    it_IT: Chiave
 - name: app
   type: app-selector
   scope: chat
   required: false
   label:
     en_US: Dify app for the EOS chat
-    it_IT: App di Dify per la chat EOS
-- name: applicazione
+- name: application
   type: text-input
   required: false
   default: dify
   label:
     en_US: EOS application name
-    it_IT: Nome dell'applicazione in EOS
   placeholder:
     en_US: dify
-    it_IT: dify
-- name: domande
+- name: questions
   type: text-input
   required: false
   label:
     en_US: Suggested questions, separated by |
-    it_IT: Domande suggerite, separate da |
 endpoints:
-- endpoints/pagine.yaml
+- endpoints/pages.yaml
 - endpoints/api.yaml

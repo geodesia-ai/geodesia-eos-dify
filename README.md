@@ -76,98 +76,111 @@ Start → Knowledge Retrieval → Check the context → Clean the context → LL
 ```
 
 1. **Knowledge Retrieval** searches your documents as usual.
-2. **Check the context**: set `domanda` to the user's question and `documenti` to the result of Knowledge Retrieval.
-3. **Clean the context**: set `documenti` to the result of Knowledge Retrieval and `documenti_2` to `documenti_dal_grafo` from step 2, the extra passages EOS found in the whole documents.
-4. **LLM**: give it only `documenti` from step 3.
-5. **Verify the answer**: set `domanda` as in step 2, `documenti` to `documenti` from step 3, and `risposta` to the text of the LLM node.
-6. **Answer**: show `stato`, `risposta_consegna` and `riepilogo`.
+2. **Check the context**: set `question` to the user's question and `documents` to the result of Knowledge Retrieval.
+3. **Clean the context**: set `documents` to the result of Knowledge Retrieval and `documents_2` to `graph_passages` from step 2, the extra passages EOS found in the whole documents.
+4. **LLM**: give it only `documents` from step 3.
+5. **Verify the answer**: set `question` as in step 2, `documents` to `documents` from step 3, and `answer` to the text of the LLM node.
+6. **Answer**: show `state`, `answer_to_deliver` and `report`.
 
-You can add branches: search again with `nuova_ricerca` when `basta` is false, or ask the model to rewrite when `da_riscrivere` is true, passing it `correzioni`. For a second round, set `giro` to 1 in the second Verify node.
+You can add branches: search again with `new_search` when `enough` is false, or ask the model to rewrite when `rewrite` is true, passing it `corrections`. For a second round, set `round` to 1 in the second Verify node.
 
-**Treat an answer as verified only when `consegnabile` is true.**
+**Treat an answer as verified only when `deliverable` is true.**
 
 ## Tools
 
-Parameter and output names are in Italian, as they appear in Dify. In both main tools the language of the messages (`lingua`) is Italian by default; choose English in the node settings.
+Every parameter, output and message is in English. The names changed in 0.10.0: a workflow made with an earlier version must be updated (see "Coming from 0.9").
 
-### Check the context (`controlla_contesto`)
-
-| Input | Required | Meaning |
-|---|---|---|
-| `domanda` | yes | The question. |
-| `documenti`, `documenti_2` | no | Passages from one or two searches; they are joined and exact duplicates are dropped. |
-| `istruzioni` | no | System prompt of your model, if you want it considered. |
-| `alla_data` | no | Judge as of this date, `YYYY-MM-DD`. Default: today. |
-| `eos_attivo`, `scelta_in_chat`, `lingua` | no | EOS switch, button in the chat, language. |
-
-| Output | Meaning |
-|---|---|
-| `basta` | True only if EOS says the passages are enough. |
-| `azione` | Recommended action, see [Outcomes](#outcomes). |
-| `mancanti`, `ricerche` | Missing facts and suggested searches. |
-| `nuova_ricerca` | Text ready for a second search. |
-| `documenti_dal_grafo` | Extra passages from the whole documents, when the first ones are not enough. |
-| `istruzioni_nascoste`, `documenti_sospetti` | Whether hidden instructions were found, and in which passages (counted from 0). |
-| `riepilogo` | Summary to show in the chat. |
-| `verificato`, `errore` | Whether EOS gave a judgement, and the error code if not. |
-
-### Clean the context (`pulisci_contesto`)
+### Check the context (`check_context`)
 
 | Input | Required | Meaning |
 |---|---|---|
-| `domanda` | yes | The question. |
-| `documenti`, `documenti_2` | no | Passages from one or two searches, or from the graph. |
-| `alla_data`, `eos_attivo`, `scelta_in_chat`, `lingua` | no | As above. |
+| `question` | yes | The question. |
+| `documents`, `documents_2` | no | Passages from one or two searches; they are joined and exact duplicates are dropped. |
+| `instructions` | no | System prompt of your model, if you want it considered. |
+| `as_of` | no | Judge as of this date, `YYYY-MM-DD`. Default: today. |
+| `eos_enabled`, `chat_switch` | no | EOS switch, button in the chat. |
 
 | Output | Meaning |
 |---|---|
-| `documenti` | The passages to give to the model and to *Verify the answer*. |
-| `documenti_tolti`, `tolti` | The passages taken out, each with its reason, and how many they are. |
-| `pulito` | False if EOS did not check the passages: then none was taken out. |
-| `riepilogo`, `errore` | Text for the chat, and the error code if any. |
+| `enough` | True only if EOS says the passages are enough. |
+| `action` | Recommended action, see [Outcomes](#outcomes). |
+| `missing`, `searches` | Missing facts and suggested searches. |
+| `new_search` | Text ready for a second search. |
+| `graph_passages` | Extra passages from the whole documents, when the first ones are not enough. |
+| `hidden_instructions`, `suspect_documents` | Whether hidden instructions were found, and in which passages (counted from 0). |
+| `report` | Summary to show in the chat. |
+| `verified`, `error` | Whether EOS gave a judgement, and the error code if not. |
+
+### Clean the context (`clean_context`)
+
+| Input | Required | Meaning |
+|---|---|---|
+| `question` | yes | The question. |
+| `documents`, `documents_2` | no | Passages from one or two searches, or from the graph. |
+| `as_of`, `eos_enabled`, `chat_switch` | no | As above. |
+
+| Output | Meaning |
+|---|---|
+| `documents` | The passages to give to the model and to *Verify the answer*. |
+| `removed_documents`, `removed` | The passages taken out, each with its reason, and how many they are. |
+| `cleaned` | False if EOS did not check the passages: then none was taken out. |
+| `report`, `error` | Text for the chat, and the error code if any. |
 
 With this tool, EOS takes out of the passages found those that are **repeated** or carry **hidden instructions**, and says which and why.
 
-- EOS decides, not the plugin. It needs EOS 1.12 or later: with an earlier one, or if EOS does not reply, nothing is taken out and `pulito` is false.
+- EOS decides, not the plugin. It needs EOS 1.12 or later: with an earlier one, or if EOS does not reply, nothing is taken out and `cleaned` is false.
 - Passages that are off topic stay. Taking them out did not make the answers better in our test: out of 400 questions 19 answers got better and 24 got worse, read blind by an AI.
 - A passage on the same subject but about another case (for example the dose for children when the question is about adults) counts as on topic. The check of the answer looks at that.
 
-### Verify the answer (`verifica_risposta`)
+### Verify the answer (`verify_answer`)
 
 | Input | Required | Meaning |
 |---|---|---|
-| `domanda`, `risposta` | yes | The question and the answer to check. |
-| `documenti`, `documenti_2` | no | The same passages the model was given. Without any, the outcome is `NOT_VERIFIED`. |
+| `question`, `answer` | yes | The question and the answer to check. |
+| `documents`, `documents_2` | no | The same passages the model was given. Without any, the outcome is `NOT_VERIFIED`. |
 | `think_deeper` | no | Stricter reading, see [below](#the-eos-button-and-think-deeper). |
-| `alla_data` | no | Judge as of this date, `YYYY-MM-DD`. Default: today. |
-| `caso`, `giro` | no | Case identifier, the same for all rounds, and round number (0 = first). |
-| `eos_attivo`, `scelta_in_chat`, `lingua` | no | EOS switch, button in the chat, language. |
+| `as_of` | no | Judge as of this date, `YYYY-MM-DD`. Default: today. |
+| `case_id`, `round` | no | Case identifier, the same for all rounds, and round number (0 = first). |
+| `eos_enabled`, `chat_switch` | no | EOS switch, button in the chat. |
 
 | Output | Meaning |
 |---|---|
-| `consegnabile` | True only if EOS accepts the whole answer without reservations. |
-| `azione` | Recommended action, see [Outcomes](#outcomes). |
-| `sostenute`, `smentite`, `non_verificate` | Number of sentences supported, contradicted or stopped, and not verified. |
-| `risposta_consegna` | Text to show: the whole answer if accepted; otherwise only the supported part, or a statement that no verified answer can be given. If EOS gave no judgement, the original answer with a warning. If EOS is off, the original answer; `stato` says it was not checked. |
-| `risposta_sicura` | The safe answer proposed by EOS. |
-| `stato`, `riepilogo`, `evidenziata`, `sufficienza` | Texts for the chat: status line, sentence-by-sentence result, highlighted answer, whether the sources were enough. |
-| `da_riscrivere`, `correzioni`, `prompt_corretto`, `prompt_inviato` | Whether to rewrite, and what to tell the model. |
-| `documenti_dal_grafo` | Extra passages for the rewrite, in the first round only. |
-| `pannello`, `pannello_id` | Link to the answer panel and its identifier. |
-| `valutazione`, `ricevuta` | Identifiers of the evaluation and of its signed receipt in EOS. |
-| `verificato`, `errore` | `verificato` means that EOS gave a judgement, **not** that the answer is right. |
+| `deliverable` | True only if EOS accepts the whole answer without reservations. |
+| `action` | Recommended action, see [Outcomes](#outcomes). |
+| `supported`, `contradicted`, `not_verified` | Number of sentences supported, contradicted or stopped, and not verified. |
+| `answer_to_deliver` | Text to show: the whole answer if accepted; otherwise only the supported part, or a statement that no verified answer can be given. If EOS gave no judgement, the original answer with a warning. If EOS is off, the original answer; `state` says it was not checked. |
+| `safe_answer` | The safe answer proposed by EOS. |
+| `state`, `report`, `highlighted`, `sufficiency` | Texts for the chat: status line, sentence-by-sentence result, highlighted answer, whether the sources were enough. |
+| `rewrite`, `corrections`, `corrected_prompt`, `sent_prompt` | Whether to rewrite, and what to tell the model. |
+| `graph_passages` | Extra passages for the rewrite, in the first round only. |
+| `panel`, `panel_id` | Link to the answer panel and its identifier. |
+| `evaluation_id`, `receipt_id` | Identifiers of the evaluation and of its signed receipt in EOS. |
+| `verified`, `error` | `verified` means that EOS gave a judgement, **not** that the answer is right. |
 
 ### Optional tools
 
-- **Correct the prompt** (`correggi_prompt`): from a prompt containing `{{CONTEXT}}` exactly once (`modello_prompt`), the documents and the answer (`risposta`), returns `prompt_corretto` and `modificato`. If EOS cannot help, the original prompt comes back.
-- **Memory and receipts** (`memoria_e_ricevute`): `cosa` chooses what to read: conflicts between sources, proposals, history, reviews to do, or a signed receipt (which needs `valutazione`). Returns `numero` and `elementi`, or `ricevuta`, `integra` and `firma_valida`. A valid receipt proves that the record has not changed, not that it is true.
-- **EOS status** (`stato_eos`): no inputs. Returns `pronto`, `memoria`, `archivio` and `moduli`.
+- **Correct the prompt** (`correct_prompt`): from a prompt containing `{{CONTEXT}}` exactly once (`prompt_template`), the documents and the answer (`answer`), returns `corrected_prompt` and `modified`. If EOS cannot help, the original prompt comes back.
+- **Memory and receipts** (`memory_and_receipts`): `what` chooses what to read: conflicts between sources, proposals, history, reviews to do, or a signed receipt (which needs `evaluation_id`). Returns `count` and `items`, or `receipt_id`, `intact` and `valid_signature`. A valid receipt proves that the record has not changed, not that it is true.
+- **EOS status** (`eos_status`): no inputs. Returns `ready`, `memory`, `archive` and `modules`.
+
+## Coming from 0.9
+
+In 0.9 and earlier the tools, the inputs and the outputs had Italian names. From 0.10.0 they are all in English, so a workflow made before must be updated: delete the old EOS nodes, add the new ones and connect their outputs again.
+
+| Before | Now |
+|---|---|
+| `verifica_risposta`, `controlla_contesto`, `pulisci_contesto` | `verify_answer`, `check_context`, `clean_context` |
+| `correggi_prompt`, `memoria_e_ricevute`, `stato_eos` | `correct_prompt`, `memory_and_receipts`, `eos_status` |
+| `domanda`, `documenti`, `risposta`, `alla_data` | `question`, `documents`, `answer`, `as_of` |
+| `consegnabile`, `azione`, `risposta_da_consegnare` | `deliverable`, `action`, `answer_to_deliver` |
+
+The language setting is gone: every message is in English. Answer panels saved by an earlier version cannot be opened.
 
 ## Outcomes
 
-| `azione` | Meaning |
+| `action` | Meaning |
 |---|---|
-| `ACCEPT` | Supported by the sources. If `consegnabile` is false, EOS accepted it with a flag: use it with caution. |
+| `ACCEPT` | Supported by the sources. If `deliverable` is false, EOS accepted it with a flag: use it with caution. |
 | `RETRIEVE` | Information is missing: search again. |
 | `REGENERATE` | Part of the answer does not hold: rewrite it. |
 | `VERIFY` | Verify it before using it. |
@@ -184,9 +197,9 @@ With EOS on, every accepted sentence is read once more together with the questio
 
 ## The EOS button and "Think deeper"
 
-Both main tools have a switch, **EOS – Epistemic Operating System** (`eos_attivo`). When it is off, EOS is not called.
+Both main tools have a switch, **EOS – Epistemic Operating System** (`eos_enabled`). When it is off, EOS is not called.
 
-To let people choose in the chat, turn on **Button in the chat to switch EOS on and off** (`scelta_in_chat`) in both nodes, with `stato` shown in the Answer node. A button above each answer asks the same question again the other way, and the choice holds for that conversation. Leave it off if nobody may switch the checks off. To offer the choice before the first question, add a checkbox variable to the Start node and bind the switch of both nodes to it.
+To let people choose in the chat, turn on **Button in the chat to switch EOS on and off** (`chat_switch`) in both nodes, with `state` shown in the Answer node. A button above each answer asks the same question again the other way, and the choice holds for that conversation. Leave it off if nobody may switch the checks off. To offer the choice before the first question, add a checkbox variable to the Start node and bind the switch of both nodes to it.
 
 **Think deeper** makes the same model also read again the article or section that a sentence names. It is slower and stricter: it can also stop true sentences. Turn it on in the Verify node (`think_deeper`) or, when the button is enabled, let people tick it next to the button. If your EOS does not support it, the normal check is made and a warning is recorded in the JSON output.
 
@@ -207,12 +220,12 @@ The pages are optional. Create an endpoint in the plugin settings, then copy its
 
 | Page | Path | Content |
 |---|---|---|
-| Answer panel | `/ui/pannello` | One checked answer with its sources; opened from the button under the answer. |
-| Knowledge | `/ui/grafo` | The graph built from your documents, and how far the building has got. |
+| Answer panel | `/ui/panel` | One checked answer with its sources; opened from the button under the answer. |
+| Knowledge | `/ui/graph` | The graph built from your documents, and how far the building has got. |
 | Chat | `/ui/chat` | A chat with your Dify app, with EOS, without it, or side by side. |
-| Lab | `/ui/laboratorio` | Try a question, documents and an answer by hand. |
-| Memory | `/ui/memoria` | Conflicts, version history, and proposals to approve or reject. |
-| Dashboard | `/ui/cruscotto` | Counts and times of the checks. The checks of your flows are counted only if the address of the pages is set. |
+| Lab | `/ui/lab` | Try a question, documents and an answer by hand. |
+| Memory | `/ui/memory` | Conflicts, version history, and proposals to approve or reject. |
+| Dashboard | `/ui/dashboard` | Counts and times of the checks. The checks of your flows are counted only if the address of the pages is set. |
 
 Endpoint settings: the Dify app for the Chat page, suggested questions separated by `|`, and an EOS address, key and application name. These last three are used only until a tool has run: after that, the plugin credentials take their place. The Chat page sends the choice "with or without EOS" to the app as an input named `eos`: add a checkbox variable with that name to the Start node and bind the switch of both nodes to it.
 
