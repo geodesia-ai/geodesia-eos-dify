@@ -245,9 +245,10 @@ Endpoint settings: the Dify app for the Chat page, suggested questions separated
 
 ## Data sent, and where
 
-The plugin contacts only the EOS address and the Dify address you set.
+The plugin contacts the EOS address and the Dify address you set.
 
 - **To EOS, for each check:** the question, the passages with their titles, dates and source identifiers, the answer and, if given, the system prompt. EOS is asked to update its memory and to store a receipt.
+- **To GitHub, only when somebody asks for the EOS status:** one request to the public page of the releases, to say if there is a newer version. Nothing about you or your documents is in it.
 - **To EOS, for the graph:** the full text of the documents in every knowledge base the Knowledge API key can open. EOS stores it. A document removed from Dify is marked as no longer in use; its text is not erased automatically.
 - **In the plugin storage in Dify:** the credentials needed by the pages, the choice made with the button and, if the pages are set up, the checked answers with their passages. These expire after the days you set, 7 days for the Lab, and are erased when a later check is saved.
 - **When EOS is off** in a node, that node sends nothing to EOS. Graph building already started by an earlier question or by the pages goes on.

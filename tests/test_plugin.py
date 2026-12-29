@@ -270,3 +270,16 @@ def test_clean_context(fake):
     for q, eos, off in (("OLD", fake[1], True), ("BROKEN", fake[1], True), ("FIVE_HUNDRED", fake[1], True), ("q", "http://127.0.0.1:9", True), ("q", fake[1], False)):                      # an old, broken, stopped or switched off EOS: nothing is taken out
         v, *_ = use(CleanContext, {"question": q, "documents": DOC + [F], "eos_enabled": off}, eos); assert v["documents"] == DOC + [F] and not v["cleaned"] and v["removed"] == 0 and v["error"]
     v, *_ = use(CleanContext, {"question": "q"}, fake[1]); assert v["documents"] == [] and v["removed"] == 0
+
+
+@pytest.mark.parametrize("at, new", [("https://github.com/x/y/releases/tag/v99.0.10", "99.0.10"), ("https://github.com/x/y/releases/tag/v0.0.9", ""), ("", ""), (None, "")])
+def test_a_newer_release_is_said_by_the_status_only(monkeypatch, at, new):
+    from types import SimpleNamespace as N
+    from eos_core import release
+    def head(url, **k):
+        assert set(k) == {"timeout", "follow_redirects"}, "no key and nothing else in the request"
+        if at is None: raise OSError("offline")
+        return N(headers={"location": at})
+    monkeypatch.setattr(release, "httpx", N(head=head))
+    v, t, j, _ = use(EosStatus, {}, "http://127.0.0.1:9"); assert j["update"] == new and (f"Version {new} of this plugin" in t if new else "Version" not in t)
+    import eos_core, pathlib; assert f"\nversion: {eos_core.VERSION}\n" in "\n" + pathlib.Path(__file__).parents[1].joinpath("manifest.yaml").read_text()
