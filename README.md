@@ -193,7 +193,7 @@ The language setting is gone: every message is in English. Answer panels saved b
 | `action` | Meaning |
 |---|---|
 | `ACCEPT` | Supported by the sources. If `deliverable` is false, EOS accepted it with a flag: use it with caution. |
-| `RETRIEVE` | Information is missing: search again. |
+| `RETRIEVE` | From **Check the context**: information is missing, search again. |
 | `REGENERATE` | Part of the answer does not hold: rewrite it. |
 | `VERIFY` | Verify it before using it. |
 | `REVIEW` | A person needs to check it. |

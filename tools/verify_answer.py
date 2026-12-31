@@ -26,7 +26,7 @@ class VerifyAnswer(Tool):
             v = service.evaluate_and_show(eos, service.evaluation_body(q, docs, a, app=base.app(c), as_of=base.text(p, "as_of"), case_id=base.text(p, "case_id"), round=round, deep_read=ground)) if a.strip() else view.build(Outcome(False, code="answer_required", message="The answer is empty."), q, docs, a)
         except (InvalidDocuments, AddressError) as e: v, reg = view.build(Outcome(False, code="invalid_input", message=str(e)), q, docs, a), []
         v["warnings"] += reg
-        n = v["counts"]; redo = v["action"] != view.NOT_VERIFIED and (n["blocked"] > 0 or v["action"] == "REGENERATE" or any(f.get("other_source") for f in v["sentences"]))
+        n = v["counts"]; redo = service.redo(v)
         if network and a.strip(): v["online_result"] = online.postponed() if redo and round == 0 else online.ask(eos, q, a)        # after the judgement on the documents, which does not change
         try: i, u = service.publish(self.session.storage, v, c.get("panel_url") or "", "stream", base.days(c))
         except Exception as e: i, u = "", ""; v["warnings"].append(f"plugin:panel_not_saved:{type(e).__name__}")       # the judgement holds even without a panel
